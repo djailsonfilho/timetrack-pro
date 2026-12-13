@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeTrack Pro — Gestão de Horas, Projetos & Comissão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; color: #0f172a !important; }
+            .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER / BARRA SUPERIOR ==================== -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Identidade Visual -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15.5 14"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-extrabold tracking-tight text-white">TimeTrack <span class="text-emerald-400">Pro</span></h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Gestão & Comissão</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Controle de Projetos, Férias, Afastamentos, Meta Adicional & Gatilhos</p>
+                </div>
+            </div>
+
+            <!-- Controles Globais -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Seletor de Competência -->
+                <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5">
+                    <button type="button" onclick="changeMonth(-1)" title="Mês anterior" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <input type="month" id="globalMonthPicker" onchange="onMonthChange(this.value)" class="bg-transparent text-sm font-semibold text-white px-2 focus:outline-none cursor-pointer [color-scheme:dark]">
+                    <button type="button" onclick="changeMonth(1)" title="Próximo mês" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+
+                <!-- Atalho Planejador -->
+                <button type="button" onclick="switchTab('planner')" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><line x1="12" y1="14" x2="12" y2="18"></line><line x1="10" y1="16" x2="14" y2="16"></line></svg>
+                    <span>Planejar Agenda</span>
+                </button>
+
+                <!-- Menu Simular Dados -->
+                <div class="relative" id="simMenuWrapper">
+                    <button type="button" onclick="toggleSimMenu()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        <span>Simular Dados</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div id="simDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 py-2 z-50">
+                        <div class="px-4 py-2 border-b border-slate-100">
+                            <p class="text-xs font-bold text-slate-900">Cenários de Simulação & Validação</p>
+                            <p class="text-[11px] text-slate-500">Popula o mês selecionado instantaneamente</p>
+                        </div>
+                        <button type="button" onclick="loadSimulationScenario('cenario1')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-start justify-between gap-2 border-b border-slate-50">
+                            <div>
+                                <span class="text-xs font-bold text-slate-800 block">Cenário 1 — Meta Base (~102%)</span>
+                                <span class="text-[11px] text-slate-500">Abaixo de 110% • Sem abatimentos</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[11px] font-bold shrink-0">Fator 1,0</span>
+                        </button>
+                        <button type="button" onclick="loadSimulationScenario('cenario2')" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition flex items-start justify-between gap-2 border-b border-slate-50">
+                            <div>
+                                <span class="text-xs font-bold text-indigo-900 block">Cenário 2 — Gatilho 110%+ (~116%)</span>
+                                <span class="text-[11px] text-slate-500">Alta produtividade • Sem abatimentos</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold shrink-0">Fator 1,2</span>
+                        </button>
+                        <button type="button" onclick="loadSimulationScenario('cenario3')" class="w-full text-left px-4 py-2.5 hover:bg-amber-50/70 transition flex items-start justify-between gap-2 border-b border-slate-50">
+                            <div>
+                                <span class="text-xs font-bold text-amber-900 block">Cenário 3 — Supermeta (~134%)</span>
+                                <span class="text-[11px] text-slate-500">Acima de 130% • Performance máxima</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold shrink-0">Fator 2,0</span>
+                        </button>
+                        <button type="button" onclick="loadSimulationScenario('cenario4')" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50/70 transition flex items-start justify-between gap-2 border-b border-slate-100">
+                            <div>
+                                <span class="text-xs font-bold text-emerald-900 block">Cenário 4 — Completo (Validação)</span>
+                                <span class="text-[11px] text-slate-500">3d Férias + 1d Afast. + 7,50h Meta Adic.</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">Fator 1,2</span>
+                        </button>
+                        <div class="pt-1 px-2 space-y-1">
+                            <button type="button" onclick="askClearMonthEntries()" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 transition">
+                                Zerar Lançamentos do Mês
+                            </button>
+                            <button type="button" onclick="askResetAll()" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">
+                                Limpar Tudo (Começar do Zero)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navegação por Abas -->
+        <nav class="bg-slate-800/80 border-t border-slate-700/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto gap-1 py-1.5">
+                <button type="button" id="tab-dashboard" onclick="switchTab('dashboard')" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Dashboard & Comissão
+                </button>
+                <button type="button" id="tab-planner" onclick="switchTab('planner')" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    Agenda & Lançamentos
+                </button>
+                <button type="button" id="tab-projects" onclick="switchTab('projects')" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                    Projetos & Coordenadores
+                </button>
+                <button type="button" id="tab-report" onclick="switchTab('report')" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    Relatório por Coordenador
+                </button>
+                <button type="button" id="tab-rules" onclick="switchTab('rules')" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    Regras, Calendário & Feriados
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ==================== ABA 1: DASHBOARD & COMISSÃO ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- KPIs Principais -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Horas Realizadas</span>
+                        <span class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpiWorkedHHMM" class="text-2xl font-extrabold text-slate-900 font-mono-num">00:00</span>
+                        <span id="kpiWorkedDec" class="text-xs font-semibold text-slate-500">(0,00h)</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">
+                        Capacidade (<span id="kpiDailyStdLabel">08:30</span>/dia): <strong id="kpiCapacityHHMM" class="text-slate-700 font-mono-num">00:00</strong>
+                    </p>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Dias Úteis Efetivos</span>
+                        <span class="p-2 rounded-xl bg-sky-50 text-sky-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2 flex-wrap">
+                        <span id="kpiEffectiveDays" class="text-2xl font-extrabold text-slate-900">0 dias</span>
+                        <span id="kpiHolidayBadge" class="text-xs font-semibold text-rose-600">0 feriados</span>
+                    </div>
+                    <p id="kpiDaysBreakdown" class="text-xs text-slate-500 mt-2">
+                        Brutos: 0d • Férias: 0d • Afastam.: 0d
+                    </p>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Meta Mensal Final</span>
+                        <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpiMonthlyGoal" class="text-2xl font-extrabold text-slate-900 font-mono-num">0,00h</span>
+                        <span id="kpiGoalPercent" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0,0%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">
+                        Base (<strong id="kpiDailyGoalLabel" class="text-slate-700">7,50h</strong>/d) + Adic.: <strong id="kpiExtraGoalLabel" class="text-emerald-700">+0,00h</strong>
+                    </p>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-2xl border border-slate-700 shadow-md">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Comissão Projetada</span>
+                        <span id="kpiTriggerBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/25 text-indigo-300 border border-indigo-400/30">
+                            Gatilho 2 • 1,2x
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpiCommissionValue" class="text-2xl font-extrabold text-emerald-400 font-mono-num">R$ 0,00</span>
+                    </div>
+                    <p id="kpiCommissionSub" class="text-xs text-slate-300 mt-2">
+                        Base R$ 3.000,00 × Fator 1,2
+                    </p>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso dos 3 Gatilhos + Calculadora Interativa -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Termômetro dos 3 Gatilhos (7 cols) -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Atingimento da Meta & 3 Gatilhos de Comissão</h2>
+                                <p class="text-xs text-slate-500">Apuração sobre a Meta Mensal Final (Dias Úteis Efetivos × Meta Diária + Meta Adicional)</p>
+                            </div>
+                            <span id="activeTierPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start">
+                                Gatilho 2 Ativo (Fator 1,2)
+                            </span>
+                        </div>
+
+                        <!-- Barra de Progresso -->
+                        <div class="mt-6 mb-2">
+                            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                                <span>Progresso Atual: <strong id="barProgressText" class="text-slate-900">0,0%</strong></span>
+                                <span>Meta Final (100%): <strong id="barGoalHoursText" class="text-slate-900">0,00h</strong></span>
+                            </div>
+                            <div class="relative w-full h-5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                                <div id="goalProgressBar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-400/80" style="left: 68.96%" title="100% da Meta"></div>
+                                <div class="absolute top-0 bottom-0 w-0.5 bg-indigo-700" style="left: 75.86%" title="110% da Meta (Fator 1,2)"></div>
+                                <div class="absolute top-0 bottom-0 w-0.5 bg-amber-600" style="left: 89.65%" title="130% da Meta (Fator 2,0)"></div>
+                            </div>
+                            <div class="relative h-5 text-[10px] font-bold text-slate-500 mt-1">
+                                <span class="absolute left-0">0%</span>
+                                <span class="absolute -translate-x-1/2 text-slate-600" style="left: 68.96%">100%</span>
+                                <span class="absolute -translate-x-1/2 text-indigo-700" style="left: 75.86%">110% (1,2x)</span>
+                                <span class="absolute -translate-x-1/2 text-amber-700" style="left: 89.65%">130% (2,0x)</span>
+                            </div>
+                        </div>
+
+                        <!-- Cards dos 3 Gatilhos -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                            <div id="tierCard1" class="p-3.5 rounded-xl border transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-bold">Gatilho 1</span>
+                                    <span id="tierFactorBadge1" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Fator 1,0</span>
+                                </div>
+                                <p id="tierDesc1" class="text-[11px] text-slate-500">Abaixo de 110% da meta</p>
+                                <p id="tierHours1" class="text-xs font-mono-num font-semibold text-slate-700 mt-1.5">&lt; 0,00h</p>
+                            </div>
+
+                            <div id="tierCard2" class="p-3.5 rounded-xl border transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-bold">Gatilho 2</span>
+                                    <span id="tierFactorBadge2" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">Fator 1,2</span>
+                                </div>
+                                <p id="tierDesc2" class="text-[11px] text-slate-500">De 110% a 129,9% da meta</p>
+                                <p id="tierHours2" class="text-xs font-mono-num font-semibold text-slate-700 mt-1.5">≥ 0,00h</p>
+                            </div>
+
+                            <div id="tierCard3" class="p-3.5 rounded-xl border transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-bold">Gatilho 3</span>
+                                    <span id="tierFactorBadge3" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">Fator 2,0</span>
+                                </div>
+                                <p id="tierDesc3" class="text-[11px] text-slate-500">A partir de 130% da meta</p>
+                                <p id="tierHours3" class="text-xs font-mono-num font-semibold text-slate-700 mt-1.5">≥ 0,00h</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="nextTierAlert" class="mt-4 p-3 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs text-indigo-900">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Calculadora de Comissão (5 cols) -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Calculadora de Comissão</h2>
+                                <p class="text-xs text-slate-500">Edite o valor base para simular o fechamento</p>
+                            </div>
+                            <button type="button" onclick="switchTab('rules')" class="text-xs font-semibold text-indigo-600 hover:underline">
+                                Editar Gatilhos
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Base de Comissão Mensal (R$)</label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-400">R$</span>
+                                <input type="number" id="commBaseInput" step="50" min="0" value="3000" oninput="onCommissionSettingChange()" class="w-full pl-10 pr-4 py-2 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Critério de Apuração</label>
+                            <select id="commModeSelect" onchange="onCommissionSettingChange()" class="w-full px-3.5 py-2 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="fixed_factor">Valor Base × Fator do Gatilho</option>
+                                <option value="proportional_factor">Proporcional (Base × % Meta × Fator)</option>
+                            </select>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-900 text-white space-y-2">
+                            <div class="flex justify-between text-xs text-slate-300">
+                                <span>Valor Base Configurado:</span>
+                                <strong id="calcSummaryBase" class="font-mono-num">R$ 3.000,00</strong>
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-300">
+                                <span>Fator / Multiplicador Aplicado:</span>
+                                <strong id="calcSummaryMult" class="font-mono-num text-indigo-300">1,20x</strong>
+                            </div>
+                            <div class="pt-2 border-t border-slate-700 flex justify-between items-center">
+                                <span class="text-xs font-semibold text-slate-200">Comissão Calculada:</span>
+                                <span id="calcSummaryTotal" class="text-xl font-extrabold text-emerald-400 font-mono-num">R$ 3.600,00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        * Todos os parâmetros e apontamentos ficam salvos localmente no navegador.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Painel Memória de Cálculo & Auditoria do Mês -->
+            <div id="dashboardAuditCard" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                <!-- Preenchido via renderAuditMemory() -->
+            </div>
+
+            <!-- Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Distribuição por Projeto</h3>
+                    <p class="text-xs text-slate-500 mb-4">Horas acumuladas por projeto na competência</p>
+                    <div class="h-64 relative flex items-center justify-center">
+                        <canvas id="chartProjects"></canvas>
+                        <div id="chartProjectsFallback" class="hidden w-full space-y-2 text-xs"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="mb-4">
+                        <h3 class="text-sm font-bold text-slate-900">Apontamento Diário nos Dias Úteis</h3>
+                        <p class="text-xs text-slate-500">Comparativo diário versus meta diária (7,50h) e jornada padrão (08:30)</p>
+                    </div>
+                    <div class="h-64 relative flex items-center justify-center">
+                        <canvas id="chartDaily"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 2: AGENDA & LANÇAMENTOS ==================== -->
+        <section id="view-planner" class="hidden space-y-6">
+            <!-- Planejador Rápido de Agenda Mensal (Multidata + Turnos) -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Planejamento em Lote</span>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Planejador Rápido de Agenda Mensal</h2>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Selecione múltiplas datas no calendário, escolha o projeto e aplique o turno desejado de uma só vez.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="unlockBlockedDatesChk" onchange="renderBatchCalendar()" class="rounded text-indigo-600">
+                            <span>Destravar Férias/Afast./Feriados</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Legenda -->
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium mb-4">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-white font-bold">Selecionado</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Com Horas</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200">Férias</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200">Afastamento</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">Feriado</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Calendário Interativo (7 cols) -->
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="selectBatchDates('all_available')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">Todos os Dias Úteis</button>
+                            <button type="button" onclick="selectBatchDates('empty_only')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">Dias sem Lançamento</button>
+                            <button type="button" onclick="selectBatchDates('mwf')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">Seg / Qua / Sex</button>
+                            <button type="button" onclick="selectBatchDates('tt')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">Ter / Qui</button>
+                            <button type="button" onclick="selectBatchDates('first_half')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">1ª Quinzena</button>
+                            <button type="button" onclick="selectBatchDates('second_half')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg transition">2ª Quinzena</button>
+                            <button type="button" onclick="selectBatchDates('clear')" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition">Limpar Seleção</button>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                            <div class="grid grid-cols-7 bg-slate-100 text-center py-2 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                                <div class="text-rose-500">Dom</div>
+                                <div>Seg</div>
+                                <div>Ter</div>
+                                <div>Qua</div>
+                                <div>Qui</div>
+                                <div>Sex</div>
+                                <div class="text-rose-500">Sáb</div>
+                            </div>
+                            <div id="batchCalendarGrid" class="grid grid-cols-7 gap-1 p-2 bg-white">
+                                <!-- Preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Configuração do Lote & Prévia (5 cols) -->
+                    <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50 p-5 rounded-2xl border border-slate-200/80 space-y-4">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">1. Projeto & Coordenador</label>
+                                <select id="batchProjectSelect" class="w-full px-3 py-2.5 text-sm font-medium bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Turno / Carga Horária</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" id="shiftBtn-full" onclick="setBatchShift('full')" class="shift-card p-3 rounded-xl border text-left transition">
+                                        <span class="text-xs font-bold block">Dia Todo</span>
+                                        <span class="text-sm font-extrabold font-mono-num">08:30</span>
+                                    </button>
+                                    <button type="button" id="shiftBtn-morning" onclick="setBatchShift('morning')" class="shift-card p-3 rounded-xl border text-left transition">
+                                        <span class="text-xs font-bold block">Manhã</span>
+                                        <span class="text-sm font-extrabold font-mono-num">04:00</span>
+                                    </button>
+                                    <button type="button" id="shiftBtn-afternoon" onclick="setBatchShift('afternoon')" class="shift-card p-3 rounded-xl border text-left transition">
+                                        <span class="text-xs font-bold block">Tarde</span>
+                                        <span class="text-sm font-extrabold font-mono-num">04:30</span>
+                                    </button>
+                                    <button type="button" id="shiftBtn-custom" onclick="setBatchShift('custom')" class="shift-card p-3 rounded-xl border text-left transition">
+                                        <span class="text-xs font-bold block">Personalizado</span>
+                                        <span class="text-xs font-medium text-slate-500">Horas livres</span>
+                                    </button>
+                                </div>
+
+                                <div id="batchCustomTimeWrapper" class="hidden mt-2 flex items-center gap-2">
+                                    <input type="time" id="batchCustomTimeInput" value="06:00" oninput="updateBatchPreview()" class="px-3 py-2 text-sm font-mono-num font-bold bg-white border border-slate-200 rounded-xl">
+                                    <span class="text-xs text-slate-500">Duração por dia selecionado</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">3. Descrição da Atividade</label>
+                                <input type="text" id="batchDescriptionInput" placeholder="Ex: Desenvolvimento e testes integrados" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 pt-2">
+                            <div class="p-3.5 rounded-xl bg-white border border-indigo-200 space-y-1.5">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-500">Dias selecionados:</span>
+                                    <strong id="batchPreviewDays" class="text-slate-900">0 dia(s)</strong>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-500">Total de horas do lote:</span>
+                                    <strong id="batchPreviewHours" class="text-indigo-700 font-mono-num">00:00 (0,00h)</strong>
+                                </div>
+                                <div class="flex justify-between text-xs pt-1 border-t border-slate-100">
+                                    <span class="text-slate-500">Novo % projetado da meta:</span>
+                                    <strong id="batchPreviewGoalPct" class="text-emerald-700 font-mono-num">0,0%</strong>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="applyBatchEntries()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                Confirmar Lançamento em Lote
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lançamento Individual & Histórico -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm h-fit">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 id="entryFormTitle" class="text-base font-bold text-slate-900">Novo Apontamento Individual</h3>
+                        <button type="button" id="cancelEditEntryBtn" onclick="resetEntryForm()" class="hidden text-xs font-semibold text-rose-600 hover:underline">Cancelar</button>
+                    </div>
+                    <form id="singleEntryForm" onsubmit="saveSingleEntry(event)" class="space-y-3.5">
+                        <input type="hidden" id="editEntryId">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+                            <input type="date" id="entryDateInput" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Projeto</label>
+                            <select id="entryProjectSelect" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-semibold text-slate-700">Duração (HH:MM)</label>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="setEntryDurationPreset('04:00')" class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded">04:00</button>
+                                    <button type="button" onclick="setEntryDurationPreset('04:30')" class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded">04:30</button>
+                                    <button type="button" onclick="setEntryDurationPreset('08:30')" class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded">08:30</button>
+                                </div>
+                            </div>
+                            <input type="time" id="entryDurationInput" value="08:30" required class="w-full px-3 py-2 text-sm font-mono-num font-bold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição / Turno</label>
+                            <input type="text" id="entryDescInput" placeholder="Ex: [Dia Todo] Implementação API" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <button type="submit" id="saveEntryBtn" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl transition">
+                            Salvar Lançamento
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Histórico de Lançamentos do Mês</h3>
+                            <p class="text-xs text-slate-500">Edite ou exclua qualquer apontamento diretamente na tabela</p>
+                        </div>
+                        <select id="entriesFilterProject" onchange="renderEntriesTable()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                            <option value="all">Todos os Projetos</option>
+                        </select>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                    <th class="py-2.5 px-3">Data</th>
+                                    <th class="py-2.5 px-3">Projeto / Coordenador</th>
+                                    <th class="py-2.5 px-3">Atividade</th>
+                                    <th class="py-2.5 px-3 text-right">Horas</th>
+                                    <th class="py-2.5 px-3 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="entriesTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 3: PROJETOS & COORDENADORES ==================== -->
+        <section id="view-projects" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm h-fit">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 id="projectFormTitle" class="text-base font-bold text-slate-900">Cadastrar Novo Projeto</h2>
+                        <button type="button" id="cancelEditProjectBtn" onclick="resetProjectForm()" class="hidden text-xs font-semibold text-rose-600 hover:underline">Cancelar</button>
+                    </div>
+                    <form id="projectForm" onsubmit="saveProjectForm(event)" class="space-y-3.5">
+                        <input type="hidden" id="editProjectId">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Projeto *</label>
+                            <input type="text" id="projNameInput" required placeholder="Ex: ERP Financeiro & Fiscal" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente *</label>
+                            <input type="text" id="projClientInput" required placeholder="Ex: Grupo Alfa" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Coordenador *</label>
+                            <input type="text" id="projCoordinatorInput" list="coordinatorsDatalist" required placeholder="Ex: Mariana Costa" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <datalist id="coordinatorsDatalist"></datalist>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                                <select id="projStatusInput" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                    <option value="Ativo">Ativo</option>
+                                    <option value="Concluído">Concluído</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cor Identificadora</label>
+                                <input type="color" id="projColorInput" value="#4f46e5" class="w-full h-9 p-1 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+                            </div>
+                        </div>
+                        <button type="submit" id="saveProjectBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition">
+                            Salvar Projeto
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Portfólio de Projetos</h3>
+                            <p class="text-xs text-slate-500">Filtre por coordenador ou status</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="projectsFilterCoordinator" onchange="renderProjectsGrid()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                <option value="all">Todos os Coordenadores</option>
+                            </select>
+                            <select id="projectsFilterStatus" onchange="renderProjectsGrid()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                                <option value="all">Todos os Status</option>
+                                <option value="Ativo">Ativos</option>
+                                <option value="Concluído">Concluídos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="projectsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 4: RELATÓRIO POR COORDENADOR ==================== -->
+        <section id="view-report" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm print-card">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Fechamento Gerencial</span>
+                        <h2 id="reportHeaderTitle" class="text-lg font-extrabold text-slate-900">Relatório Consolidado por Coordenador</h2>
+                        <p class="text-xs text-slate-500">Agrupamento hierárquico: Coordenador → Projeto → Dia e Horas</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 no-print">
+                        <select id="reportCoordinatorFilter" onchange="renderCoordinatorReport()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                            <option value="all">Todos os Coordenadores</option>
+                        </select>
+                        <button type="button" onclick="exportReportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Exportar CSV
+                        </button>
+                        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                            Imprimir / Salvar PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div id="reportSummaryBanner" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </div>
+
+            <div id="coordinatorReportContainer" class="space-y-5"></div>
+        </section>
+
+        <!-- ==================== ABA 5: REGRAS, CALENDÁRIO & FERIADOS ==================== -->
+        <section id="view-rules" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Coluna Esquerda (5 cols): Jornada, Meta Adicional, Gatilhos e Auditoria -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                        <h2 class="text-base font-bold text-slate-900 mb-1">Regras de Jornada, Meta Adicional & Gatilhos</h2>
+                        <p class="text-xs text-slate-500 mb-4">Configure a jornada padrão, meta diária, meta adicional e fatores</p>
+
+                        <form id="rulesForm" onsubmit="saveRulesSettings(event)" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jornada Diária Padrão</label>
+                                    <input type="time" id="ruleStdDailyInput" value="08:30" required class="w-full px-3 py-2 text-sm font-mono-num font-bold bg-slate-50 border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Meta Diária (Horas Dec.)</label>
+                                    <input type="number" id="ruleGoalDailyInput" step="0.05" min="0.5" max="24" value="7.50" required class="w-full px-3 py-2 text-sm font-mono-num font-bold bg-slate-50 border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+
+                            <!-- Campo Horas Meta Adicional -->
+                            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/90 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="ruleExtraGoalHoursInput" class="text-xs font-bold text-emerald-950">Horas Meta Adicional (h)</label>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">+ Soma na Meta Final</span>
+                                </div>
+                                <input type="number" id="ruleExtraGoalHoursInput" step="0.25" min="0" max="500" value="7.50" placeholder="0.00" class="w-full px-3 py-2 text-sm font-mono-num font-bold text-emerald-950 bg-white border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <p class="text-[11px] text-emerald-800/90 leading-relaxed">
+                                    Se preenchido (&gt; 0), é somado diretamente à Meta Base do mês: <strong>Meta Mensal Final = (Dias Úteis Efetivos × Meta Diária) + Horas Meta Adicional</strong>.
+                                </p>
+                            </div>
+
+                            <!-- 3 Gatilhos Editáveis -->
+                            <div class="pt-2 border-t border-slate-100 space-y-3">
+                                <p class="text-xs font-bold text-slate-800">Configuração dos 3 Gatilhos de Comissão</p>
+
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2 items-center">
+                                    <div>
+                                        <span class="text-xs font-bold text-slate-700 block">Gatilho 1 (&lt; Gatilho 2)</span>
+                                        <span class="text-[11px] text-slate-500">Abaixo da meta turbinada</span>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-500">Fator Multiplicador</label>
+                                        <input type="number" id="ruleFactor1Input" step="0.1" min="0" value="1.0" required class="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-slate-200 rounded-lg">
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 grid grid-cols-2 gap-2 items-center">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-indigo-800">Gatilho 2 (% Mínimo)</label>
+                                        <input type="number" id="ruleTier2PctInput" step="1" min="1" value="110" required class="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-indigo-200 rounded-lg">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-indigo-800">Fator Gatilho 2</label>
+                                        <input type="number" id="ruleFactor2Input" step="0.1" min="0" value="1.2" required class="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-indigo-200 rounded-lg">
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 grid grid-cols-2 gap-2 items-center">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-amber-800">Gatilho 3 (% Mínimo)</label>
+                                        <input type="number" id="ruleTier3PctInput" step="1" min="1" value="130" required class="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-amber-200 rounded-lg">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-amber-800">Fator Gatilho 3</label>
+                                        <input type="number" id="ruleFactor3Input" step="0.1" min="0" value="2.0" required class="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-amber-200 rounded-lg">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition">
+                                Salvar Regras e Recalcular
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Painel Memória de Cálculo & Auditoria (Regras) -->
+                    <div id="rulesAuditCard" class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                        <!-- Preenchido via renderAuditMemory() -->
+                    </div>
+                </div>
+
+                <!-- Coluna Direita (7 cols): Férias e Afastamentos + Feriados -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Módulo de Férias e Afastamentos -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cyan-100 text-cyan-800">Abate Dias da Meta</span>
+                                    <h3 class="text-base font-bold text-slate-900">Lançamento de Férias & Afastamentos</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Os dias úteis (Seg-Sex sem feriados) dentro do período são subtraídos dos Dias Úteis Brutos.</p>
+                            </div>
+                            <button type="button" id="cancelEditAbsenceBtn" onclick="resetAbsenceForm()" class="hidden text-xs font-semibold text-rose-600 hover:underline">Cancelar Edição</button>
+                        </div>
+
+                        <form id="absenceForm" onsubmit="saveAbsenceForm(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80 mb-4">
+                            <input type="hidden" id="editAbsenceId">
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tipo</label>
+                                <select id="absenceTypeInput" class="w-full px-2.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl outline-none">
+                                    <option value="Férias">Férias</option>
+                                    <option value="Afastamento">Afastamento</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Data Início</label>
+                                <input type="date" id="absenceStartInput" required class="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Data Fim</label>
+                                <input type="date" id="absenceEndInput" required class="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none">
+                            </div>
+                            <div class="sm:col-span-3 flex items-end">
+                                <button type="submit" id="saveAbsenceBtn" class="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+                                    Lançar Período
+                                </button>
+                            </div>
+                            <div class="sm:col-span-12">
+                                <input type="text" id="absenceNoteInput" placeholder="Observação opcional (Ex: Férias programadas / Afastamento abonado)" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl outline-none">
+                            </div>
+                        </form>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                        <th class="py-2 px-3">Tipo</th>
+                                        <th class="py-2 px-3">Período</th>
+                                        <th class="py-2 px-3 text-center">Dias Úteis Abatidos</th>
+                                        <th class="py-2 px-3">Observação</th>
+                                        <th class="py-2 px-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="absencesTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Gestão de Feriados -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Feriados Nacionais (2025–2027) & Municipais</h3>
+                                <p class="text-xs text-slate-500">Feriados em dias úteis são descontados automaticamente do calendário</p>
+                            </div>
+                            <button type="button" id="cancelEditHolidayBtn" onclick="resetHolidayForm()" class="hidden text-xs font-semibold text-rose-600 hover:underline">Cancelar Edição</button>
+                        </div>
+
+                        <form id="holidayForm" onsubmit="saveHolidayForm(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80 mb-4">
+                            <input type="hidden" id="editHolidayId">
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Data do Feriado</label>
+                                <input type="date" id="holidayDateInput" required class="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none">
+                            </div>
+                            <div class="sm:col-span-5">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Descrição / Nome</label>
+                                <input type="text" id="holidayNameInput" required placeholder="Ex: Aniversário da Cidade" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none">
+                            </div>
+                            <div class="sm:col-span-3 flex items-end">
+                                <button type="submit" id="saveHolidayBtn" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition">
+                                    Salvar Feriado
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="max-h-72 overflow-y-auto border border-slate-100 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 sticky top-0">
+                                    <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                        <th class="py-2 px-3">Data</th>
+                                        <th class="py-2 px-3">Dia</th>
+                                        <th class="py-2 px-3">Feriado</th>
+                                        <th class="py-2 px-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="holidaysTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL CUSTOMIZADO DE CONFIRMAÇÃO ==================== -->
+    <div id="customConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </div>
+                <div>
+                    <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Confirmar Ação</h3>
+                    <p id="confirmModalMessage" class="text-xs text-slate-600 mt-1">Tem certeza que deseja continuar?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancelar</button>
+                <button type="button" id="confirmModalActionBtn" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST DE NOTIFICAÇÃO ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+    <script>
+        // ==================== FERIADOS NACIONAIS BRASILEIROS (2025, 2026, 2027) ====================
+        const DEFAULT_BRAZIL_HOLIDAYS = [
+            // 2025
+            { id: 'hol-2025-01-01', date: '2025-01-01', name: 'Confraternização Universal' },
+            { id: 'hol-2025-03-04', date: '2025-03-04', name: 'Carnaval' },
+            { id: 'hol-2025-04-18', date: '2025-04-18', name: 'Sexta-feira Santa' },
+            { id: 'hol-2025-04-21', date: '2025-04-21', name: 'Tiradentes' },
+            { id: 'hol-2025-05-01', date: '2025-05-01', name: 'Dia do Trabalho' },
+            { id: 'hol-2025-06-19', date: '2025-06-19', name: 'Corpus Christi' },
+            { id: 'hol-2025-09-07', date: '2025-09-07', name: 'Independência do Brasil' },
+            { id: 'hol-2025-10-12', date: '2025-10-12', name: 'Nossa Senhora Aparecida' },
+            { id: 'hol-2025-11-02', date: '2025-11-02', name: 'Finados' },
+            { id: 'hol-2025-11-15', date: '2025-11-15', name: 'Proclamação da República' },
+            { id: 'hol-2025-11-20', date: '2025-11-20', name: 'Dia da Consciência Negra' },
+            { id: 'hol-2025-12-25', date: '2025-12-25', name: 'Natal' },
+            // 2026
+            { id: 'hol-2026-01-01', date: '2026-01-01', name: 'Confraternização Universal' },
+            { id: 'hol-2026-02-17', date: '2026-02-17', name: 'Carnaval' },
+            { id: 'hol-2026-04-03', date: '2026-04-03', name: 'Sexta-feira Santa' },
+            { id: 'hol-2026-04-21', date: '2026-04-21', name: 'Tiradentes' },
+            { id: 'hol-2026-05-01', date: '2026-05-01', name: 'Dia do Trabalho' },
+            { id: 'hol-2026-06-04', date: '2026-06-04', name: 'Corpus Christi' },
+            { id: 'hol-2026-09-07', date: '2026-09-07', name: 'Independência do Brasil' },
+            { id: 'hol-2026-10-12', date: '2026-10-12', name: 'Nossa Senhora Aparecida' },
+            { id: 'hol-2026-11-02', date: '2026-11-02', name: 'Finados' },
+            { id: 'hol-2026-11-15', date: '2026-11-15', name: 'Proclamação da República' },
+            { id: 'hol-2026-11-20', date: '2026-11-20', name: 'Dia da Consciência Negra' },
+            { id: 'hol-2026-12-25', date: '2026-12-25', name: 'Natal' },
+            // 2027
+            { id: 'hol-2027-01-01', date: '2027-01-01', name: 'Confraternização Universal' },
+            { id: 'hol-2027-02-09', date: '2027-02-09', name: 'Carnaval' },
+            { id: 'hol-2027-03-26', date: '2027-03-26', name: 'Sexta-feira Santa' },
+            { id: 'hol-2027-04-21', date: '2027-04-21', name: 'Tiradentes' },
+            { id: 'hol-2027-05-01', date: '2027-05-01', name: 'Dia do Trabalho' },
+            { id: 'hol-2027-05-27', date: '2027-05-27', name: 'Corpus Christi' },
+            { id: 'hol-2027-09-07', date: '2027-09-07', name: 'Independência do Brasil' },
+            { id: 'hol-2027-10-12', date: '2027-10-12', name: 'Nossa Senhora Aparecida' },
+            { id: 'hol-2027-11-02', date: '2027-11-02', name: 'Finados' },
+            { id: 'hol-2027-11-15', date: '2027-11-15', name: 'Proclamação da República' },
+            { id: 'hol-2027-11-20', date: '2027-11-20', name: 'Dia da Consciência Negra' },
+            { id: 'hol-2027-12-25', date: '2027-12-25', name: 'Natal' }
+        ];
+
+        const STORAGE_KEYS = {
+            PROJECTS: 'ttp_v3_projects',
+            ENTRIES: 'ttp_v3_entries',
+            HOLIDAYS: 'ttp_v3_holidays',
+            ABSENCES: 'ttp_v3_absences',
+            RULES: 'ttp_v3_rules',
+            COMMISSION: 'ttp_v3_commission'
+        };
+
+        // ==================== ESTADO GLOBAL ====================
+        let appState = {
+            activeTab: 'dashboard',
+            selectedMonth: '',
+            projects: [],
+            entries: [],
+            holidays: [],
+            absences: [],
+            rules: {
+                stdDailyMinutes: 510, // 08:30
+                goalDailyHours: 7.50,
+                extraGoalHours: 7.50, // Campo Horas Meta Adicional
+                factor1: 1.0,
+                tier2Pct: 110,
+                factor2: 1.2,
+                tier3Pct: 130,
+                factor3: 2.0
+            },
+            commission: {
+                baseValue: 3000.00,
+                mode: 'fixed_factor'
+            }
+        };
+
+        let batchState = {
+            selectedDates: new Set(),
+            shift: 'full' // 'full' (510m), 'morning' (240m), 'afternoon' (270m), 'custom'
+        };
+
+        let chartProjectsInstance = null;
+        let chartDailyInstance = null;
+        let pendingConfirmCallback = null;
+
+        // ==================== UTILITÁRIOS ====================
+        function getCurrentYYYYMM() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatMinutesToHHMM(totalMinutes) {
+            const mins = Math.max(0, Math.round(totalMinutes));
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function parseHHMMToMinutes(hhmm) {
+            if (!hhmm || !hhmm.includes(':')) return 0;
+            const [h, m] = hhmm.split(':').map(Number);
+            return (h || 0) * 60 + (m || 0);
+        }
+
+        function formatNumberBR(num, decimals = 2) {
+            return Number(num || 0).toLocaleString('pt-BR', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatCurrencyBR(val) {
+            return Number(val || 0).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function normalizeAbsenceType(rawType) {
+            if (!rawType) return 'Afastamento';
+            const lower = rawType.toLowerCase();
+            if (lower.includes('férias') || lower.includes('ferias')) return 'Férias';
+            return 'Afastamento';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+            toast.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // ==================== MODAL CUSTOMIZADO ====================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('customConfirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('customConfirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmModalActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // ==================== PERSISTÊNCIA LOCALSTORAGE ====================
+        function saveAllToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(appState.projects));
+                localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(appState.entries));
+                localStorage.setItem(STORAGE_KEYS.HOLIDAYS, JSON.stringify(appState.holidays));
+                localStorage.setItem(STORAGE_KEYS.ABSENCES, JSON.stringify(appState.absences));
+                localStorage.setItem(STORAGE_KEYS.RULES, JSON.stringify(appState.rules));
+                localStorage.setItem(STORAGE_KEYS.COMMISSION, JSON.stringify(appState.commission));
+            } catch (err) {
+                console.error('Erro ao salvar no localStorage:', err);
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                const rawProjects = localStorage.getItem(STORAGE_KEYS.PROJECTS);
+                const rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+                const rawHolidays = localStorage.getItem(STORAGE_KEYS.HOLIDAYS);
+                const rawAbsences = localStorage.getItem(STORAGE_KEYS.ABSENCES);
+                const rawRules = localStorage.getItem(STORAGE_KEYS.RULES);
+                const rawComm = localStorage.getItem(STORAGE_KEYS.COMMISSION);
+
+                appState.holidays = rawHolidays ? JSON.parse(rawHolidays) : [...DEFAULT_BRAZIL_HOLIDAYS];
+                if (rawRules) appState.rules = { ...appState.rules, ...JSON.parse(rawRules) };
+                if (rawComm) appState.commission = { ...appState.commission, ...JSON.parse(rawComm) };
+
+                if (rawAbsences) {
+                    const parsedAbs = JSON.parse(rawAbsences);
+                    // Retrocompatibilidade automática: converte "Fardamento" -> "Afastamento"
+                    appState.absences = parsedAbs.map(a => ({
+                        ...a,
+                        type: normalizeAbsenceType(a.type)
+                    }));
+                }
+
+                if (rawEntries) appState.entries = JSON.parse(rawEntries);
+
+                if (rawProjects) {
+                    appState.projects = JSON.parse(rawProjects);
+                    return false;
+                }
+                return true;
+            } catch (err) {
+                appState.holidays = [...DEFAULT_BRAZIL_HOLIDAYS];
+                return true;
+            }
+        }
+
+        // ==================== MOTOR DE CALENDÁRIO, FERIADOS, FÉRIAS & AFASTAMENTOS ====================
+        function getHolidayMap() {
+            const map = new Map();
+            appState.holidays.forEach(h => map.set(h.date, h.name));
+            return map;
+        }
+
+        function getAbsenceMapForMonth(yyyyMm) {
+            const map = new Map();
+            appState.absences.forEach(abs => {
+                if (!abs.startDate || !abs.endDate) return;
+                const cleanType = normalizeAbsenceType(abs.type);
+                const [sy, sm, sd] = abs.startDate.split('-').map(Number);
+                const [ey, em, ed] = abs.endDate.split('-').map(Number);
+                let cur = new Date(sy, sm - 1, sd);
+                const end = new Date(ey, em - 1, ed);
+                while (cur <= end) {
+                    const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+                    if (iso.startsWith(yyyyMm)) {
+                        map.set(iso, { type: cleanType, note: abs.note || '' });
+                    }
+                    cur.setDate(cur.getDate() + 1);
+                }
+            });
+            return map;
+        }
+
+        function countBusinessDaysInRange(startDate, endDate) {
+            if (!startDate || !endDate) return 0;
+            const holidayMap = getHolidayMap();
+            const [sy, sm, sd] = startDate.split('-').map(Number);
+            const [ey, em, ed] = endDate.split('-').map(Number);
+            let cur = new Date(sy, sm - 1, sd);
+            const end = new Date(ey, em - 1, ed);
+            let count = 0;
+            while (cur <= end) {
+                const dow = cur.getDay();
+                const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+                if (dow !== 0 && dow !== 6 && !holidayMap.has(iso)) {
+                    count++;
+                }
+                cur.setDate(cur.getDate() + 1);
+            }
+            return count;
+        }
+
+        function getMonthCalendarStats(yyyyMm) {
+            const [year, month] = yyyyMm.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const holidayMap = getHolidayMap();
+            const absenceMap = getAbsenceMapForMonth(yyyyMm);
+
+            let grossBusinessDays = 0;
+            let holidaysInWeekdays = 0;
+            let vacationBusinessDays = 0;
+            let leaveBusinessDays = 0;
+            let effectiveBusinessDays = 0;
+            const daysList = [];
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month - 1, day);
+                const dow = dateObj.getDay();
+                const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isWeekend = (dow === 0 || dow === 6);
+                const holidayName = holidayMap.get(iso) || null;
+                const absence = absenceMap.get(iso) || null;
+
+                let isGrossBusinessDay = false;
+                let isEffectiveBusinessDay = false;
+
+                if (!isWeekend) {
+                    if (holidayName) {
+                        holidaysInWeekdays++;
+                    } else {
+                        isGrossBusinessDay = true;
+                        grossBusinessDays++;
+                        if (absence) {
+                            if (absence.type === 'Férias') vacationBusinessDays++;
+                            else leaveBusinessDays++;
+                        } else {
+                            isEffectiveBusinessDay = true;
+                            effectiveBusinessDays++;
+                        }
+                    }
+                }
+
+                daysList.push({
+                    day,
+                    date: iso,
+                    dow,
+                    isWeekend,
+                    holidayName,
+                    absence,
+                    isGrossBusinessDay,
+                    isEffectiveBusinessDay
+                });
+            }
+
+            return {
+                year,
+                month,
+                daysInMonth,
+                grossBusinessDays,
+                holidaysInWeekdays,
+                vacationBusinessDays,
+                leaveBusinessDays,
+                totalAbatedDays: vacationBusinessDays + leaveBusinessDays,
+                effectiveBusinessDays,
+                daysList
+            };
+        }
+
+        // ==================== CÁLCULO DE MÉTRICAS & COMISSÃO ====================
+        function computeMonthMetrics(yyyyMm) {
+            const cal = getMonthCalendarStats(yyyyMm);
+            const monthEntries = appState.entries.filter(e => e.date.startsWith(yyyyMm));
+            const totalWorkedMinutes = monthEntries.reduce((acc, e) => acc + (Number(e.durationMinutes) || 0), 0);
+            const totalWorkedHours = totalWorkedMinutes / 60;
+
+            const stdDailyHours = appState.rules.stdDailyMinutes / 60;
+            const goalDailyHours = Number(appState.rules.goalDailyHours) || 7.50;
+            const extraGoalHours = Math.max(0, Number(appState.rules.extraGoalHours) || 0);
+
+            const adjustedCapacityMinutes = cal.effectiveBusinessDays * appState.rules.stdDailyMinutes;
+            const adjustedCapacityHours = cal.effectiveBusinessDays * stdDailyHours;
+            const baseMonthlyGoalHours = cal.effectiveBusinessDays * goalDailyHours;
+            const adjustedMonthlyGoalHours = baseMonthlyGoalHours + extraGoalHours;
+
+            const goalPercent = adjustedMonthlyGoalHours > 0
+                ? (totalWorkedHours / adjustedMonthlyGoalHours) * 100
+                : 0;
+
+            const t2 = Number(appState.rules.tier2Pct) || 110;
+            const t3 = Number(appState.rules.tier3Pct) || 130;
+            const f1 = Number(appState.rules.factor1) || 1.0;
+            const f2 = Number(appState.rules.factor2) || 1.2;
+            const f3 = Number(appState.rules.factor3) || 2.0;
+
+            let activeTier = 1;
+            let activeFactor = f1;
+            let tierName = `Gatilho 1 (< ${t2}%)`;
+
+            if (goalPercent >= t3) {
+                activeTier = 3;
+                activeFactor = f3;
+                tierName = `Gatilho 3 (≥ ${t3}%)`;
+            } else if (goalPercent >= t2) {
+                activeTier = 2;
+                activeFactor = f2;
+                tierName = `Gatilho 2 (≥ ${t2}%)`;
+            }
+
+            const baseValue = Number(appState.commission.baseValue) || 0;
+            let effectiveMultiplier = activeFactor;
+            let commissionFinal = 0;
+
+            if (appState.commission.mode === 'proportional_factor') {
+                effectiveMultiplier = (goalPercent / 100) * activeFactor;
+                commissionFinal = baseValue * effectiveMultiplier;
+            } else {
+                effectiveMultiplier = activeFactor;
+                commissionFinal = baseValue * activeFactor;
+            }
+
+            return {
+                cal,
+                monthEntries,
+                totalWorkedMinutes,
+                totalWorkedHours,
+                stdDailyHours,
+                goalDailyHours,
+                extraGoalHours,
+                adjustedCapacityMinutes,
+                adjustedCapacityHours,
+                baseMonthlyGoalHours,
+                adjustedMonthlyGoalHours,
+                goalPercent,
+                activeTier,
+                activeFactor,
+                tierName,
+                baseValue,
+                effectiveMultiplier,
+                commissionFinal
+            };
+        }
+
+        // ==================== DADOS DE EXEMPLO & SIMULAÇÕES ====================
+        function loadSimulationScenario(scenario = 'cenario4', silent = false) {
+            document.getElementById('simDropdown').classList.add('hidden');
+
+            const officialProjects = [
+                { id: 'proj-erp-alfa', name: 'ERP Financeiro & Fiscal', client: 'Grupo Alfa', coordinator: 'Mariana Costa', status: 'Ativo', color: '#4f46e5' },
+                { id: 'proj-b2b-alfa', name: 'Portal do Cliente B2B', client: 'Grupo Alfa', coordinator: 'Mariana Costa', status: 'Ativo', color: '#2563eb' },
+                { id: 'proj-mob-translog', name: 'App Mobile Logística', client: 'TransLog', coordinator: 'Ricardo Almeida', status: 'Ativo', color: '#10b981' },
+                { id: 'proj-pix-finpay', name: 'Integração API Pix', client: 'FinPay', coordinator: 'Ricardo Almeida', status: 'Ativo', color: '#0d9488' },
+                { id: 'proj-bi-varejo', name: 'BI & Dashboards Executivos', client: 'VarejoPlus', coordinator: 'Fernanda Lima', status: 'Ativo', color: '#f59e0b' },
+                { id: 'proj-aws-varejo', name: 'Migração Cloud AWS', client: 'VarejoPlus', coordinator: 'Fernanda Lima', status: 'Ativo', color: '#ec4899' }
+            ];
+
+            appState.projects = [...officialProjects];
+            appState.commission = { baseValue: 3000.00, mode: 'fixed_factor' };
+            appState.rules = {
+                stdDailyMinutes: 510,
+                goalDailyHours: 7.50,
+                extraGoalHours: scenario === 'cenario4' ? 7.50 : 0.00,
+                factor1: 1.0,
+                tier2Pct: 110,
+                factor2: 1.2,
+                tier3Pct: 130,
+                factor3: 2.0
+            };
+
+            const ym = appState.selectedMonth;
+            appState.absences = appState.absences.filter(a => !a.startDate.startsWith(ym));
+            appState.entries = appState.entries.filter(e => !e.date.startsWith(ym));
+
+            const rawCal = getMonthCalendarStats(ym);
+            const rawWeekdays = rawCal.daysList.filter(d => d.isGrossBusinessDay).map(d => d.date);
+
+            if (scenario === 'cenario4' && rawWeekdays.length >= 6) {
+                appState.absences.push({
+                    id: `abs-ferias-${ym}`,
+                    type: 'Férias',
+                    startDate: rawWeekdays[0],
+                    endDate: rawWeekdays[2],
+                    note: 'Férias programadas (3 dias úteis abatidos)'
+                });
+                appState.absences.push({
+                    id: `abs-afast-${ym}`,
+                    type: 'Afastamento',
+                    startDate: rawWeekdays[4],
+                    endDate: rawWeekdays[4],
+                    note: 'Afastamento abonado (1 dia útil abatido)'
+                });
+            }
+
+            const effectiveCal = getMonthCalendarStats(ym);
+            const effDates = effectiveCal.daysList.filter(d => d.isEffectiveBusinessDay).map(d => d.date);
+
+            if (effDates.length > 0) {
+                const goalHours = (effectiveCal.effectiveBusinessDays * appState.rules.goalDailyHours) + appState.rules.extraGoalHours;
+                let targetRatio = 1.15; // Cenário 2 e 4 -> Gatilho 2 (Fator 1,2)
+                if (scenario === 'cenario1') targetRatio = 1.02; // Gatilho 1 (Fator 1,0)
+                if (scenario === 'cenario3') targetRatio = 1.34; // Gatilho 3 (Fator 2,0)
+
+                const targetMinutes = Math.round(goalHours * 60 * targetRatio);
+
+                const shiftTemplates = [
+                    [{ projIdx: 0, mins: 510, desc: '[Dia Todo] Arquitetura ERP, regras fiscais e fechamento' }],
+                    [
+                        { projIdx: 1, mins: 240, desc: '[Manhã] Desenvolvimento do portal B2B e catálogo' },
+                        { projIdx: 2, mins: 270, desc: '[Tarde] Rastreamento GPS em tempo real e checklist' }
+                    ],
+                    [{ projIdx: 3, mins: 540, desc: '[Dia Todo + Extra] Homologação API Pix e conciliação' }],
+                    [
+                        { projIdx: 4, mins: 240, desc: '[Manhã] Modelagem ETL e indicadores executivos' },
+                        { projIdx: 5, mins: 270, desc: '[Tarde] Infraestrutura AWS ECS e pipelines CI/CD' }
+                    ]
+                ];
+
+                let accumulatedMins = 0;
+                const createdGroups = effDates.map((dateStr, idx) => {
+                    const tpl = shiftTemplates[idx % shiftTemplates.length];
+                    return tpl.map((item, subIdx) => {
+                        accumulatedMins += item.mins;
+                        return {
+                            id: `ent-${ym}-${idx}-${subIdx}`,
+                            date: dateStr,
+                            projectId: officialProjects[item.projIdx].id,
+                            durationMinutes: item.mins,
+                            description: item.desc
+                        };
+                    });
+                });
+
+                if (createdGroups.length > 0) {
+                    const lastGroup = createdGroups[createdGroups.length - 1];
+                    const lastEntry = lastGroup[lastGroup.length - 1];
+                    const diff = targetMinutes - accumulatedMins;
+                    lastEntry.durationMinutes = Math.max(120, lastEntry.durationMinutes + diff);
+                }
+
+                createdGroups.forEach(g => g.forEach(entry => appState.entries.push(entry)));
+            }
+
+            saveAllToStorage();
+            syncInputsWithState();
+            refreshAll();
+
+            if (!silent) {
+                const messages = {
+                    cenario1: 'Cenário 1 carregado: Meta Base (~102%) com Fator 1,0!',
+                    cenario2: 'Cenário 2 carregado: Gatilho 110%+ (~116%) com Fator 1,2!',
+                    cenario3: 'Cenário 3 carregado: Supermeta (~134%) com Fator 2,0!',
+                    cenario4: 'Cenário 4 carregado: 3d Férias + 1d Afastamento + 7,50h Meta Adicional!'
+                };
+                showToast(messages[scenario] || 'Simulação carregada!');
+            }
+        }
+
+        function askClearMonthEntries() {
+            document.getElementById('simDropdown').classList.add('hidden');
+            openConfirmModal(
+                'Zerar Lançamentos do Mês',
+                `Deseja apagar todos os apontamentos de horas de ${appState.selectedMonth}? Projetos, férias e feriados serão mantidos.`,
+                () => {
+                    appState.entries = appState.entries.filter(e => !e.date.startsWith(appState.selectedMonth));
+                    saveAllToStorage();
+                    refreshAll();
+                    showToast('Lançamentos do mês zerados.', 'info');
+                }
+            );
+        }
+
+        function askResetAll() {
+            document.getElementById('simDropdown').classList.add('hidden');
+            openConfirmModal(
+                'Limpar Todos os Dados',
+                'Isso apagará projetos, lançamentos, férias, afastamentos e zerará a meta adicional. Deseja continuar?',
+                () => {
+                    appState.projects = [];
+                    appState.entries = [];
+                    appState.absences = [];
+                    appState.rules.extraGoalHours = 0;
+                    appState.holidays = [...DEFAULT_BRAZIL_HOLIDAYS];
+                    saveAllToStorage();
+                    syncInputsWithState();
+                    refreshAll();
+                    showToast('Sistema limpo com sucesso.', 'info');
+                }
+            );
+        }
+
+        // ==================== DASHBOARD & AUDITORIA ====================
+        function renderDashboard() {
+            const m = computeMonthMetrics(appState.selectedMonth);
+            const stdHHMM = formatMinutesToHHMM(appState.rules.stdDailyMinutes);
+            const workedHHMM = formatMinutesToHHMM(m.totalWorkedMinutes);
+            const capHHMM = formatMinutesToHHMM(m.adjustedCapacityMinutes);
+
+            document.getElementById('kpiWorkedHHMM').textContent = workedHHMM;
+            document.getElementById('kpiWorkedDec').textContent = `(${formatNumberBR(m.totalWorkedHours)}h)`;
+            document.getElementById('kpiDailyStdLabel').textContent = stdHHMM;
+            document.getElementById('kpiCapacityHHMM').textContent = capHHMM;
+
+            document.getElementById('kpiEffectiveDays').textContent = `${m.cal.effectiveBusinessDays} dias`;
+            document.getElementById('kpiHolidayBadge').textContent = `${m.cal.holidaysInWeekdays} feriado(s)`;
+            document.getElementById('kpiDaysBreakdown').textContent =
+                `Brutos: ${m.cal.grossBusinessDays}d • Férias: -${m.cal.vacationBusinessDays}d • Afastam.: -${m.cal.leaveBusinessDays}d`;
+
+            document.getElementById('kpiMonthlyGoal').textContent = `${formatNumberBR(m.adjustedMonthlyGoalHours)}h`;
+            document.getElementById('kpiGoalPercent').textContent = `${formatNumberBR(m.goalPercent, 1)}%`;
+            document.getElementById('kpiDailyGoalLabel').textContent = `${formatNumberBR(m.goalDailyHours)}h`;
+            document.getElementById('kpiExtraGoalLabel').textContent = `+${formatNumberBR(m.extraGoalHours)}h`;
+
+            document.getElementById('kpiTriggerBadge').textContent = `Gatilho ${m.activeTier} • ${formatNumberBR(m.activeFactor, 1)}x`;
+            document.getElementById('kpiCommissionValue').textContent = formatCurrencyBR(m.commissionFinal);
+            document.getElementById('kpiCommissionSub').textContent =
+                `Base ${formatCurrencyBR(m.baseValue)} × ${formatNumberBR(m.effectiveMultiplier, 2)}x`;
+
+            // Termômetro & 3 Gatilhos
+            const activePill = document.getElementById('activeTierPill');
+            activePill.textContent = `${m.tierName} — Fator ${formatNumberBR(m.activeFactor, 1)}`;
+            activePill.className = m.activeTier === 3
+                ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 self-start'
+                : m.activeTier === 2
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start'
+                    : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 self-start';
+
+            document.getElementById('barProgressText').textContent = `${formatNumberBR(m.goalPercent, 1)}%`;
+            document.getElementById('barGoalHoursText').textContent = `${formatNumberBR(m.adjustedMonthlyGoalHours)}h`;
+
+            const barWidth = Math.min(100, (m.goalPercent / 145) * 100);
+            document.getElementById('goalProgressBar').style.width = `${barWidth}%`;
+
+            const t2 = appState.rules.tier2Pct;
+            const t3 = appState.rules.tier3Pct;
+            const h110 = m.adjustedMonthlyGoalHours * (t2 / 100);
+            const h130 = m.adjustedMonthlyGoalHours * (t3 / 100);
+
+            document.getElementById('tierFactorBadge1').textContent = `Fator ${formatNumberBR(appState.rules.factor1, 1)}`;
+            document.getElementById('tierDesc1').textContent = `Abaixo de ${t2}% da meta`;
+            document.getElementById('tierHours1').textContent = `< ${formatNumberBR(h110)}h`;
+
+            document.getElementById('tierFactorBadge2').textContent = `Fator ${formatNumberBR(appState.rules.factor2, 1)}`;
+            document.getElementById('tierDesc2').textContent = `De ${t2}% a ${(t3 - 0.1).toFixed(1).replace('.', ',')}%`;
+            document.getElementById('tierHours2').textContent = `≥ ${formatNumberBR(h110)}h`;
+
+            document.getElementById('tierFactorBadge3').textContent = `Fator ${formatNumberBR(appState.rules.factor3, 1)}`;
+            document.getElementById('tierDesc3').textContent = `A partir de ${t3}% da meta`;
+            document.getElementById('tierHours3').textContent = `≥ ${formatNumberBR(h130)}h`;
+
+            [1, 2, 3].forEach(num => {
+                const card = document.getElementById(`tierCard${num}`);
+                if (num === m.activeTier) {
+                    card.className = num === 3
+                        ? 'p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50/70 shadow-xs transition'
+                        : num === 2
+                            ? 'p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 shadow-xs transition'
+                            : 'p-3.5 rounded-xl border-2 border-slate-700 bg-slate-100/80 shadow-xs transition';
+                } else {
+                    card.className = 'p-3.5 rounded-xl border border-slate-200 bg-white opacity-75 transition';
+                }
+            });
+
+            const alertBox = document.getElementById('nextTierAlert');
+            if (m.activeTier === 1) {
+                const missing110 = Math.max(0, h110 - m.totalWorkedHours);
+                const missing130 = Math.max(0, h130 - m.totalWorkedHours);
+                alertBox.innerHTML = `Faltam <strong>${formatNumberBR(missing110)}h</strong> para ativar o <strong>Gatilho 2 (${t2}% • Fator ${formatNumberBR(appState.rules.factor2, 1)})</strong> e <strong>${formatNumberBR(missing130)}h</strong> para o <strong>Gatilho 3 (${t3}% • Fator ${formatNumberBR(appState.rules.factor3, 1)})</strong>.`;
+            } else if (m.activeTier === 2) {
+                const missing130 = Math.max(0, h130 - m.totalWorkedHours);
+                alertBox.innerHTML = `<strong>Gatilho 2 (${formatNumberBR(appState.rules.factor2, 1)}x) ativo!</strong> Faltam <strong>${formatNumberBR(missing130)}h</strong> para atingir ${t3}% da meta e desbloquear o <strong>Gatilho 3 (Fator ${formatNumberBR(appState.rules.factor3, 1)})</strong>.`;
+            } else {
+                alertBox.innerHTML = `<strong>Supermeta atingida (${t3}%+)!</strong> Você desbloqueou o multiplicador máximo de <strong>${formatNumberBR(appState.rules.factor3, 1)}x</strong>.`;
+            }
+
+            document.getElementById('calcSummaryBase').textContent = formatCurrencyBR(m.baseValue);
+            document.getElementById('calcSummaryMult').textContent = `${formatNumberBR(m.effectiveMultiplier, 2)}x`;
+            document.getElementById('calcSummaryTotal').textContent = formatCurrencyBR(m.commissionFinal);
+
+            renderAuditMemory(m);
+            renderCharts(m);
+        }
+
+        function renderAuditMemory(m) {
+            const [year, month] = appState.selectedMonth.split('-');
+            const workedHHMM = formatMinutesToHHMM(m.totalWorkedMinutes);
+            const capHHMM = formatMinutesToHHMM(m.adjustedCapacityMinutes);
+
+            const html = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Auditoria & Validação</span>
+                        <h3 class="text-base font-bold text-slate-900 mt-1">Memória de Cálculo & Auditoria do Mês (${month}/${year})</h3>
+                    </div>
+                    <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-900 text-emerald-400 font-mono-num self-start sm:self-auto">
+                        Comissão: ${formatCurrencyBR(m.commissionFinal)}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <!-- Bloco 1: Dias Úteis -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <p class="text-[11px] font-extrabold uppercase text-slate-500">1. Apuração de Dias Úteis</p>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Dias Úteis Brutos (Seg-Sex):</span>
+                            <strong class="font-mono-num text-slate-900">${m.cal.grossBusinessDays} dias</strong>
+                        </div>
+                        <div class="flex justify-between text-cyan-700">
+                            <span>(-) Férias:</span>
+                            <strong class="font-mono-num">-${m.cal.vacationBusinessDays} dias</strong>
+                        </div>
+                        <div class="flex justify-between text-purple-700">
+                            <span>(-) Afastamentos:</span>
+                            <strong class="font-mono-num">-${m.cal.leaveBusinessDays} dias</strong>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between font-bold text-slate-900">
+                            <span>(=) Dias Úteis Efetivos:</span>
+                            <span class="font-mono-num text-indigo-700">${m.cal.effectiveBusinessDays} dias</span>
+                        </div>
+                    </div>
+
+                    <!-- Bloco 2: Meta Base + Meta Adicional = Meta Final -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <p class="text-[11px] font-extrabold uppercase text-slate-500">2. Composição da Meta Mensal</p>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Meta Base (${m.cal.effectiveBusinessDays}d × ${formatNumberBR(m.goalDailyHours)}h):</span>
+                            <strong class="font-mono-num text-slate-900">${formatNumberBR(m.baseMonthlyGoalHours)}h</strong>
+                        </div>
+                        <div class="flex justify-between text-emerald-700">
+                            <span>(+) Horas Meta Adicional:</span>
+                            <strong class="font-mono-num">+${formatNumberBR(m.extraGoalHours)}h</strong>
+                        </div>
+                        <div class="flex justify-between font-bold text-emerald-800">
+                            <span>(=) Meta Mensal Final:</span>
+                            <strong class="font-mono-num">${formatNumberBR(m.adjustedMonthlyGoalHours)}h</strong>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between font-bold text-slate-900">
+                            <span>Horas Realizadas (Cap. ${capHHMM}):</span>
+                            <span class="font-mono-num text-indigo-700">${workedHHMM} (${formatNumberBR(m.totalWorkedHours)}h)</span>
+                        </div>
+                    </div>
+
+                    <!-- Bloco 3: Atingimento & Gatilho -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <p class="text-[11px] font-extrabold uppercase text-slate-500">3. Atingimento & Comissão</p>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">% Atingido (${formatNumberBR(m.totalWorkedHours)}h ÷ ${formatNumberBR(m.adjustedMonthlyGoalHours)}h):</span>
+                            <strong class="font-mono-num text-slate-900">${formatNumberBR(m.goalPercent, 2)}%</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Gatilho Ativo:</span>
+                            <strong class="text-indigo-700">${m.tierName}</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Base × Multiplicador:</span>
+                            <strong class="font-mono-num text-slate-900">${formatCurrencyBR(m.baseValue)} × ${formatNumberBR(m.effectiveMultiplier, 2)}x</strong>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between font-bold text-emerald-700">
+                            <span>Comissão Calculada:</span>
+                            <span class="font-mono-num">${formatCurrencyBR(m.commissionFinal)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('dashboardAuditCard').innerHTML = html;
+            document.getElementById('rulesAuditCard').innerHTML = html;
+        }
+
+        function renderCharts(m) {
+            const projMap = new Map();
+            appState.projects.forEach(p => projMap.set(p.id, { name: p.name, color: p.color, minutes: 0 }));
+            m.monthEntries.forEach(e => {
+                if (projMap.has(e.projectId)) {
+                    projMap.get(e.projectId).minutes += Number(e.durationMinutes) || 0;
+                }
+            });
+
+            const activeProjData = Array.from(projMap.values()).filter(p => p.minutes > 0);
+            const fallbackProj = document.getElementById('chartProjectsFallback');
+            const canvasProj = document.getElementById('chartProjects');
+
+            if (typeof Chart === 'undefined') {
+                canvasProj.classList.add('hidden');
+                fallbackProj.classList.remove('hidden');
+                fallbackProj.innerHTML = activeProjData.map(p => `
+                    <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg">
+                        <span class="flex items-center gap-2 font-semibold"><span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span>${escapeHTML(p.name)}</span>
+                        <span class="font-mono-num font-bold">${formatMinutesToHHMM(p.minutes)}</span>
+                    </div>
+                `).join('') || '<p class="text-slate-400">Sem horas apontadas.</p>';
+                return;
+            }
+
+            if (chartProjectsInstance) chartProjectsInstance.destroy();
+            chartProjectsInstance = new Chart(canvasProj, {
+                type: 'doughnut',
+                data: {
+                    labels: activeProjData.map(p => p.name),
+                    datasets: [{
+                        data: activeProjData.map(p => Number((p.minutes / 60).toFixed(2))),
+                        backgroundColor: activeProjData.map(p => p.color),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            const weekdayDays = m.cal.daysList.filter(d => !d.isWeekend);
+            const dayTotals = new Map();
+            m.monthEntries.forEach(e => {
+                dayTotals.set(e.date, (dayTotals.get(e.date) || 0) + (Number(e.durationMinutes) || 0) / 60);
+            });
+
+            if (chartDailyInstance) chartDailyInstance.destroy();
+            chartDailyInstance = new Chart(document.getElementById('chartDaily'), {
+                type: 'bar',
+                data: {
+                    labels: weekdayDays.map(d => String(d.day).padStart(2, '0')),
+                    datasets: [
+                        {
+                            label: 'Horas Realizadas',
+                            data: weekdayDays.map(d => Number((dayTotals.get(d.date) || 0).toFixed(2))),
+                            backgroundColor: weekdayDays.map(d =>
+                                d.absence?.type === 'Férias' ? '#06b6d4' :
+                                d.absence ? '#a855f7' :
+                                d.holidayName ? '#f43f5e' : '#4f46e5'
+                            ),
+                            borderRadius: 6
+                        },
+                        {
+                            type: 'line',
+                            label: `Meta (${formatNumberBR(m.goalDailyHours)}h)`,
+                            data: weekdayDays.map(d => d.isEffectiveBusinessDay ? m.goalDailyHours : 0),
+                            borderColor: '#10b981',
+                            borderDash: [4, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, suggestedMax: 10 } },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // ==================== PLANEJADOR RÁPIDO MULTIDATA + TURNOS ====================
+        function getBatchShiftMinutes() {
+            if (batchState.shift === 'full') return 510; // 08:30
+            if (batchState.shift === 'morning') return 240; // 04:00
+            if (batchState.shift === 'afternoon') return 270; // 04:30
+            return parseHHMMToMinutes(document.getElementById('batchCustomTimeInput').value);
+        }
+
+        function setBatchShift(shift) {
+            batchState.shift = shift;
+            ['full', 'morning', 'afternoon', 'custom'].forEach(s => {
+                const btn = document.getElementById(`shiftBtn-${s}`);
+                btn.className = s === shift
+                    ? 'shift-card p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-left transition'
+                    : 'shift-card p-3 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 text-left transition';
+            });
+            document.getElementById('batchCustomTimeWrapper').classList.toggle('hidden', shift !== 'custom');
+            updateBatchPreview();
+        }
+
+        function toggleBatchDate(isoDate) {
+            if (batchState.selectedDates.has(isoDate)) {
+                batchState.selectedDates.delete(isoDate);
+            } else {
+                batchState.selectedDates.add(isoDate);
+            }
+            renderBatchCalendar();
+            updateBatchPreview();
+        }
+
+        function selectBatchDates(mode) {
+            const cal = getMonthCalendarStats(appState.selectedMonth);
+            const entriesDates = new Set(appState.entries.filter(e => e.date.startsWith(appState.selectedMonth)).map(e => e.date));
+            const unlock = document.getElementById('unlockBlockedDatesChk').checked;
+
+            batchState.selectedDates.clear();
+            if (mode !== 'clear') {
+                cal.daysList.forEach(d => {
+                    if (d.isWeekend) return;
+                    if (!unlock && !d.isEffectiveBusinessDay) return;
+                    if (mode === 'all_available') batchState.selectedDates.add(d.date);
+                    else if (mode === 'empty_only' && !entriesDates.has(d.date)) batchState.selectedDates.add(d.date);
+                    else if (mode === 'mwf' && [1, 3, 5].includes(d.dow)) batchState.selectedDates.add(d.date);
+                    else if (mode === 'tt' && [2, 4].includes(d.dow)) batchState.selectedDates.add(d.date);
+                    else if (mode === 'first_half' && d.day <= 15) batchState.selectedDates.add(d.date);
+                    else if (mode === 'second_half' && d.day >= 16) batchState.selectedDates.add(d.date);
+                });
+            }
+            renderBatchCalendar();
+            updateBatchPreview();
+        }
+
+        function renderBatchCalendar() {
+            const cal = getMonthCalendarStats(appState.selectedMonth);
+            const firstDow = new Date(cal.year, cal.month - 1, 1).getDay();
+            const unlock = document.getElementById('unlockBlockedDatesChk').checked;
+            const entriesByDate = new Map();
+            appState.entries.filter(e => e.date.startsWith(appState.selectedMonth)).forEach(e => {
+                entriesByDate.set(e.date, (entriesByDate.get(e.date) || 0) + (Number(e.durationMinutes) || 0));
+            });
+
+            let html = '';
+            for (let i = 0; i < firstDow; i++) {
+                html += `<div class="h-14 rounded-xl bg-slate-50/50"></div>`;
+            }
+
+            cal.daysList.forEach(d => {
+                const isSelected = batchState.selectedDates.has(d.date);
+                const loggedMins = entriesByDate.get(d.date) || 0;
+
+                if (d.isWeekend) {
+                    html += `
+                        <div class="h-14 rounded-xl bg-slate-100/80 text-slate-400 p-1.5 flex flex-col justify-between select-none opacity-65">
+                            <span class="text-xs font-bold">${d.day}</span>
+                            <span class="text-[9px] uppercase">FDS</span>
+                        </div>`;
+                } else if (!unlock && d.holidayName) {
+                    html += `
+                        <div title="${escapeHTML(d.holidayName)}" class="h-14 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 p-1.5 flex flex-col justify-between select-none">
+                            <span class="text-xs font-bold">${d.day}</span>
+                            <span class="text-[9px] font-bold truncate">Feriado</span>
+                        </div>`;
+                } else if (!unlock && d.absence) {
+                    const isFerias = d.absence.type === 'Férias';
+                    const cls = isFerias
+                        ? 'bg-cyan-50 border-cyan-200 text-cyan-800'
+                        : 'bg-purple-50 border-purple-200 text-purple-800';
+                    html += `
+                        <div title="${escapeHTML(d.absence.type)}" class="h-14 rounded-xl border ${cls} p-1.5 flex flex-col justify-between select-none">
+                            <span class="text-xs font-bold">${d.day}</span>
+                            <span class="text-[9px] font-bold truncate">${escapeHTML(d.absence.type)}</span>
+                        </div>`;
+                } else {
+                    let btnClass = 'bg-white border border-slate-200 text-slate-800 hover:border-indigo-400';
+                    if (isSelected) {
+                        btnClass = 'bg-indigo-600 border-2 border-indigo-700 text-white shadow-sm';
+                    } else if (loggedMins > 0) {
+                        btnClass = 'bg-emerald-50/80 border border-emerald-200 text-emerald-900 hover:border-indigo-400';
+                    }
+
+                    html += `
+                        <button type="button" onclick="toggleBatchDate('${d.date}')" class="h-14 rounded-xl ${btnClass} p-1.5 flex flex-col justify-between text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-xs font-extrabold">${d.day}</span>
+                                ${isSelected ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                            </div>
+                            <span class="text-[10px] font-mono-num font-semibold ${isSelected ? 'text-indigo-100' : loggedMins > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+                                ${loggedMins > 0 ? formatMinutesToHHMM(loggedMins) : 'Livre'}
+                            </span>
+                        </button>`;
+                }
+            });
+
+            document.getElementById('batchCalendarGrid').innerHTML = html;
+            updateBatchPreview();
+        }
+
+        function updateBatchPreview() {
+            const count = batchState.selectedDates.size;
+            const shiftMins = getBatchShiftMinutes();
+            const addedMins = count * shiftMins;
+            const m = computeMonthMetrics(appState.selectedMonth);
+            const newTotalHours = (m.totalWorkedMinutes + addedMins) / 60;
+            const newPct = m.adjustedMonthlyGoalHours > 0 ? (newTotalHours / m.adjustedMonthlyGoalHours) * 100 : 0;
+
+            document.getElementById('batchPreviewDays').textContent = `${count} dia(s)`;
+            document.getElementById('batchPreviewHours').textContent = `${formatMinutesToHHMM(addedMins)} (${formatNumberBR(addedMins / 60)}h)`;
+            document.getElementById('batchPreviewGoalPct').textContent = `${formatNumberBR(newPct, 1)}%`;
+        }
+
+        function applyBatchEntries() {
+            const projectId = document.getElementById('batchProjectSelect').value;
+            if (!projectId) {
+                showToast('Cadastre ou selecione um projeto ativo primeiro.', 'error');
+                return;
+            }
+            if (batchState.selectedDates.size === 0) {
+                showToast('Selecione pelo menos uma data no calendário.', 'error');
+                return;
+            }
+            const shiftMins = getBatchShiftMinutes();
+            if (shiftMins <= 0) {
+                showToast('Informe uma duração válida.', 'error');
+                return;
+            }
+
+            const shiftPrefix = batchState.shift === 'full' ? '[Dia Todo]'
+                : batchState.shift === 'morning' ? '[Manhã]'
+                : batchState.shift === 'afternoon' ? '[Tarde]'
+                : '[Personalizado]';
+
+            const userDesc = document.getElementById('batchDescriptionInput').value.trim();
+            const fullDesc = userDesc ? `${shiftPrefix} ${userDesc}` : `${shiftPrefix} Atividade planejada em agenda`;
+
+            const sortedDates = Array.from(batchState.selectedDates).sort();
+            sortedDates.forEach((dateStr, idx) => {
+                appState.entries.push({
+                    id: `ent-batch-${Date.now()}-${idx}`,
+                    date: dateStr,
+                    projectId,
+                    durationMinutes: shiftMins,
+                    description: fullDesc
+                });
+            });
+
+            batchState.selectedDates.clear();
+            saveAllToStorage();
+            refreshAll();
+            showToast(`${sortedDates.length} lançamento(s) aplicado(s) em lote!`);
+        }
+
+        // ==================== LANÇAMENTOS INDIVIDUAIS ====================
+        function setEntryDurationPreset(hhmm) {
+            document.getElementById('entryDurationInput').value = hhmm;
+        }
+
+        function saveSingleEntry(e) {
+            e.preventDefault();
+            const id = document.getElementById('editEntryId').value;
+            const date = document.getElementById('entryDateInput').value;
+            const projectId = document.getElementById('entryProjectSelect').value;
+            const durationMinutes = parseHHMMToMinutes(document.getElementById('entryDurationInput').value);
+            const description = document.getElementById('entryDescInput').value.trim();
+
+            if (!date || !projectId || durationMinutes <= 0) {
+                showToast('Preencha data, projeto e duração válida.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = appState.entries.findIndex(item => item.id === id);
+                if (idx !== -1) appState.entries[idx] = { id, date, projectId, durationMinutes, description };
+                showToast('Lançamento atualizado!');
+            } else {
+                appState.entries.push({
+                    id: `ent-${Date.now()}`,
+                    date,
+                    projectId,
+                    durationMinutes,
+                    description
+                });
+                showToast('Lançamento registrado!');
+            }
+
+            resetEntryForm();
+            saveAllToStorage();
+            refreshAll();
+        }
+
+        function editEntry(id) {
+            const entry = appState.entries.find(e => e.id === id);
+            if (!entry) return;
+            document.getElementById('editEntryId').value = entry.id;
+            document.getElementById('entryDateInput').value = entry.date;
+            document.getElementById('entryProjectSelect').value = entry.projectId;
+            document.getElementById('entryDurationInput').value = formatMinutesToHHMM(entry.durationMinutes);
+            document.getElementById('entryDescInput').value = entry.description || '';
+            document.getElementById('entryFormTitle').textContent = 'Editar Lançamento';
+            document.getElementById('saveEntryBtn').textContent = 'Atualizar Lançamento';
+            document.getElementById('cancelEditEntryBtn').classList.remove('hidden');
+            document.getElementById('singleEntryForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function deleteEntry(id) {
+            openConfirmModal('Excluir Lançamento', 'Deseja realmente excluir este apontamento de horas?', () => {
+                appState.entries = appState.entries.filter(e => e.id !== id);
+                saveAllToStorage();
+                refreshAll();
+                showToast('Lançamento excluído.', 'info');
+            });
+        }
+
+        function resetEntryForm() {
+            document.getElementById('editEntryId').value = '';
+            document.getElementById('entryDateInput').value = `${appState.selectedMonth}-01`;
+            document.getElementById('entryDurationInput').value = '08:30';
+            document.getElementById('entryDescInput').value = '';
+            document.getElementById('entryFormTitle').textContent = 'Novo Apontamento Individual';
+            document.getElementById('saveEntryBtn').textContent = 'Salvar Lançamento';
+            document.getElementById('cancelEditEntryBtn').classList.add('hidden');
+        }
+
+        function renderEntriesTable() {
+            const filterProj = document.getElementById('entriesFilterProject').value;
+            const projMap = new Map(appState.projects.map(p => [p.id, p]));
+            const list = appState.entries
+                .filter(e => e.date.startsWith(appState.selectedMonth))
+                .filter(e => filterProj === 'all' || e.projectId === filterProj)
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            const tbody = document.getElementById('entriesTableBody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhum lançamento encontrado neste mês.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(entry => {
+                const proj = projMap.get(entry.projectId) || { name: 'Projeto Removido', coordinator: '-', color: '#94a3b8' };
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateBR(entry.date)}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${proj.color}"></span>
+                                <div>
+                                    <span class="font-bold text-slate-900 block">${escapeHTML(proj.name)}</span>
+                                    <span class="text-[11px] text-slate-500">Coord.: ${escapeHTML(proj.coordinator)}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">${escapeHTML(entry.description || '—')}</td>
+                        <td class="py-2.5 px-3 text-right font-mono-num font-bold text-slate-900 whitespace-nowrap">${formatMinutesToHHMM(entry.durationMinutes)}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="editEntry('${entry.id}')" class="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">Editar</button>
+                            <button type="button" onclick="deleteEntry('${entry.id}')" class="px-2 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== PROJETOS & COORDENADORES ====================
+        function saveProjectForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editProjectId').value;
+            const name = document.getElementById('projNameInput').value.trim();
+            const client = document.getElementById('projClientInput').value.trim();
+            const coordinator = document.getElementById('projCoordinatorInput').value.trim();
+            const status = document.getElementById('projStatusInput').value;
+            const color = document.getElementById('projColorInput').value;
+
+            if (!name || !client || !coordinator) {
+                showToast('Preencha Nome, Cliente e Coordenador.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = appState.projects.findIndex(p => p.id === id);
+                if (idx !== -1) appState.projects[idx] = { id, name, client, coordinator, status, color };
+                showToast('Projeto atualizado!');
+            } else {
+                appState.projects.push({
+                    id: `proj-${Date.now()}`,
+                    name,
+                    client,
+                    coordinator,
+                    status,
+                    color
+                });
+                showToast('Projeto cadastrado!');
+            }
+
+            resetProjectForm();
+            saveAllToStorage();
+            refreshAll();
+        }
+
+        function editProject(id) {
+            const p = appState.projects.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('editProjectId').value = p.id;
+            document.getElementById('projNameInput').value = p.name;
+            document.getElementById('projClientInput').value = p.client;
+            document.getElementById('projCoordinatorInput').value = p.coordinator;
+            document.getElementById('projStatusInput').value = p.status;
+            document.getElementById('projColorInput').value = p.color;
+            document.getElementById('projectFormTitle').textContent = 'Editar Projeto';
+            document.getElementById('saveProjectBtn').textContent = 'Atualizar Projeto';
+            document.getElementById('cancelEditProjectBtn').classList.remove('hidden');
+            document.getElementById('projectForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function deleteProject(id) {
+            openConfirmModal(
+                'Excluir Projeto',
+                'Tem certeza que deseja excluir este projeto? Os lançamentos vinculados permanecerão no histórico.',
+                () => {
+                    appState.projects = appState.projects.filter(p => p.id !== id);
+                    saveAllToStorage();
+                    refreshAll();
+                    showToast('Projeto excluído.', 'info');
+                }
+            );
+        }
+
+        function resetProjectForm() {
+            document.getElementById('editProjectId').value = '';
+            document.getElementById('projNameInput').value = '';
+            document.getElementById('projClientInput').value = '';
+            document.getElementById('projCoordinatorInput').value = '';
+            document.getElementById('projStatusInput').value = 'Ativo';
+            document.getElementById('projColorInput').value = '#4f46e5';
+            document.getElementById('projectFormTitle').textContent = 'Cadastrar Novo Projeto';
+            document.getElementById('saveProjectBtn').textContent = 'Salvar Projeto';
+            document.getElementById('cancelEditProjectBtn').classList.add('hidden');
+        }
+
+        function renderProjectsGrid() {
+            const filterCoord = document.getElementById('projectsFilterCoordinator').value;
+            const filterStatus = document.getElementById('projectsFilterStatus').value;
+            const monthEntries = appState.entries.filter(e => e.date.startsWith(appState.selectedMonth));
+
+            const filtered = appState.projects
+                .filter(p => filterCoord === 'all' || p.coordinator === filterCoord)
+                .filter(p => filterStatus === 'all' || p.status === filterStatus);
+
+            const grid = document.getElementById('projectsCardsGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">Nenhum projeto encontrado para os filtros selecionados.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const mins = monthEntries.filter(e => e.projectId === p.id).reduce((acc, e) => acc + (Number(e.durationMinutes) || 0), 0);
+                const statusBadge = p.status === 'Ativo'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200';
+                return `
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                                    <h4 class="text-sm font-bold text-slate-900">${escapeHTML(p.name)}</h4>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusBadge}">${escapeHTML(p.status)}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1.5">Cliente: <strong class="text-slate-700">${escapeHTML(p.client)}</strong></p>
+                            <p class="text-xs text-slate-500 mt-0.5">Coordenador: <strong class="text-indigo-700">${escapeHTML(p.coordinator)}</strong></p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] uppercase text-slate-400 font-bold block">Horas no Mês</span>
+                                <span class="text-sm font-extrabold font-mono-num text-slate-900">${formatMinutesToHHMM(mins)} <span class="text-xs font-normal text-slate-500">(${formatNumberBR(mins / 60)}h)</span></span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="editProject('${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition">Editar</button>
+                                <button type="button" onclick="deleteProject('${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">Excluir</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== RELATÓRIO POR COORDENADOR ====================
+        function buildCoordinatorReport() {
+            const filterCoord = document.getElementById('reportCoordinatorFilter').value;
+            const m = computeMonthMetrics(appState.selectedMonth);
+            const projMap = new Map(appState.projects.map(p => [p.id, p]));
+            const coordGroups = new Map();
+
+            m.monthEntries.forEach(entry => {
+                const proj = projMap.get(entry.projectId) || {
+                    id: 'unknown',
+                    name: 'Projeto Não Identificado',
+                    client: '-',
+                    coordinator: 'Sem Coordenador',
+                    color: '#64748b'
+                };
+                const coordName = proj.coordinator || 'Sem Coordenador';
+                if (filterCoord !== 'all' && coordName !== filterCoord) return;
+
+                if (!coordGroups.has(coordName)) {
+                    coordGroups.set(coordName, { coordinator: coordName, totalMinutes: 0, projects: new Map() });
+                }
+                const cObj = coordGroups.get(coordName);
+                cObj.totalMinutes += Number(entry.durationMinutes) || 0;
+
+                if (!cObj.projects.has(proj.id)) {
+                    cObj.projects.set(proj.id, { project: proj, totalMinutes: 0, entries: [] });
+                }
+                const pObj = cObj.projects.get(proj.id);
+                pObj.totalMinutes += Number(entry.durationMinutes) || 0;
+                pObj.entries.push(entry);
+            });
+
+            const list = Array.from(coordGroups.values()).map(c => ({
+                coordinator: c.coordinator,
+                totalMinutes: c.totalMinutes,
+                projects: Array.from(c.projects.values()).map(p => ({
+                    project: p.project,
+                    totalMinutes: p.totalMinutes,
+                    entries: p.entries.sort((a, b) => a.date.localeCompare(b.date))
+                }))
+            })).sort((a, b) => b.totalMinutes - a.totalMinutes);
+
+            const grandTotalMinutes = list.reduce((acc, c) => acc + c.totalMinutes, 0);
+            return { metrics: m, list, grandTotalMinutes };
+        }
+
+        function renderCoordinatorReport() {
+            const { metrics: m, list, grandTotalMinutes } = buildCoordinatorReport();
+            const [year, month] = appState.selectedMonth.split('-');
+            document.getElementById('reportHeaderTitle').textContent = `Relatório Consolidado por Coordenador (${month}/${year})`;
+
+            document.getElementById('reportSummaryBanner').innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Dias Úteis Efetivos</span>
+                    <strong class="text-sm font-extrabold text-slate-900">${m.cal.effectiveBusinessDays} dias</strong>
+                    <span class="text-[11px] text-slate-500 block">Férias: -${m.cal.vacationBusinessDays}d • Afast.: -${m.cal.leaveBusinessDays}d</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Meta Mensal Final</span>
+                    <strong class="text-sm font-extrabold text-emerald-700 font-mono-num">${formatNumberBR(m.adjustedMonthlyGoalHours)}h</strong>
+                    <span class="text-[11px] text-slate-500 block">Base: ${formatNumberBR(m.baseMonthlyGoalHours)}h + Adic.: +${formatNumberBR(m.extraGoalHours)}h</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Apontado no Filtro</span>
+                    <strong class="text-sm font-extrabold text-indigo-700 font-mono-num">${formatMinutesToHHMM(grandTotalMinutes)} (${formatNumberBR(grandTotalMinutes / 60)}h)</strong>
+                    <span class="text-[11px] text-slate-500 block">Atingimento mês: ${formatNumberBR(m.goalPercent, 1)}%</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900 text-white">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Gatilho & Comissão</span>
+                    <strong class="text-sm font-extrabold text-emerald-400 font-mono-num">${formatCurrencyBR(m.commissionFinal)}</strong>
+                    <span class="text-[11px] text-indigo-300 block">${m.tierName} • ${formatNumberBR(m.activeFactor, 1)}x</span>
+                </div>
+            `;
+
+            const container = document.getElementById('coordinatorReportContainer');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">Nenhum lançamento encontrado para os critérios selecionados neste mês.</div>`;
+                return;
+            }
+
+            const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+            container.innerHTML = list.map(cGroup => {
+                const sharePct = grandTotalMinutes > 0 ? (cGroup.totalMinutes / grandTotalMinutes) * 100 : 0;
+
+                const projectsHTML = cGroup.projects.map(pGroup => {
+                    const rowsHTML = pGroup.entries.map(e => {
+                        const [ey, em, ed] = e.date.split('-').map(Number);
+                        const wd = weekdays[new Date(ey, em - 1, ed).getDay()];
+                        return `
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2 px-4 font-semibold text-slate-800 whitespace-nowrap">${formatDateBR(e.date)} <span class="text-slate-400 font-normal">(${wd})</span></td>
+                                <td class="py-2 px-4 text-slate-600">${escapeHTML(e.description || '—')}</td>
+                                <td class="py-2 px-4 text-right font-mono-num font-bold text-slate-900 whitespace-nowrap">${formatMinutesToHHMM(e.durationMinutes)}</td>
+                                <td class="py-2 px-4 text-right font-mono-num text-slate-500 whitespace-nowrap">${formatNumberBR(e.durationMinutes / 60)}h</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="bg-white border border-slate-200/90 rounded-xl overflow-hidden">
+                            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-3 h-3 rounded-full" style="background:${pGroup.project.color}"></span>
+                                    <div>
+                                        <h4 class="text-sm font-bold text-slate-900">${escapeHTML(pGroup.project.name)}</h4>
+                                        <span class="text-[11px] text-slate-500">Cliente: ${escapeHTML(pGroup.project.client)} • ${pGroup.entries.length} apontamento(s)</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-slate-500 mr-1">Subtotal Projeto:</span>
+                                    <strong class="text-sm font-extrabold font-mono-num text-slate-900">${formatMinutesToHHMM(pGroup.totalMinutes)}</strong>
+                                    <span class="text-xs text-slate-500">(${formatNumberBR(pGroup.totalMinutes / 60)}h)</span>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 text-[10px] font-bold uppercase text-slate-400">
+                                            <th class="py-2 px-4 w-36">Data</th>
+                                            <th class="py-2 px-4">Turno / Descrição</th>
+                                            <th class="py-2 px-4 text-right w-28">Horas</th>
+                                            <th class="py-2 px-4 text-right w-24">Decimal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${rowsHTML}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Coordenador Responsável</span>
+                                <h3 class="text-lg font-extrabold text-white">${escapeHTML(cGroup.coordinator)}</h3>
+                            </div>
+                            <div class="flex items-center gap-4 bg-white/10 px-4 py-2 rounded-xl">
+                                <div>
+                                    <span class="text-[10px] uppercase text-slate-300 block">Participação</span>
+                                    <strong class="text-sm font-bold text-indigo-300">${formatNumberBR(sharePct, 1)}%</strong>
+                                </div>
+                                <div class="h-7 w-px bg-white/15"></div>
+                                <div class="text-right">
+                                    <span class="text-[10px] uppercase text-slate-300 block">Total Coordenador</span>
+                                    <strong class="text-base font-extrabold text-emerald-400 font-mono-num">${formatMinutesToHHMM(cGroup.totalMinutes)} (${formatNumberBR(cGroup.totalMinutes / 60)}h)</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 space-y-4 bg-slate-50/40">
+                            ${projectsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportReportCSV() {
+            const { metrics: m, list, grandTotalMinutes } = buildCoordinatorReport();
+            if (list.length === 0) {
+                showToast('Não há dados para exportar.', 'error');
+                return;
+            }
+            const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            const lines = [
+                `Relatorio Mensal por Coordenador;Competencia: ${appState.selectedMonth};Dias Uteis Brutos: ${m.cal.grossBusinessDays};Ferias: -${m.cal.vacationBusinessDays};Afastamento: -${m.cal.leaveBusinessDays};Dias Efetivos: ${m.cal.effectiveBusinessDays};Meta Base: ${formatNumberBR(m.baseMonthlyGoalHours)}h;Horas Meta Adicional: +${formatNumberBR(m.extraGoalHours)}h;Meta Mensal Final: ${formatNumberBR(m.adjustedMonthlyGoalHours)}h`,
+                'Coordenador;Projeto;Cliente;Data;Dia_Semana;Descricao;Horas_HHMM;Horas_Decimais'
+            ];
+
+            list.forEach(c => {
+                c.projects.forEach(p => {
+                    p.entries.forEach(e => {
+                        const [ey, em, ed] = e.date.split('-').map(Number);
+                        const wd = weekdays[new Date(ey, em - 1, ed).getDay()];
+                        lines.push([
+                            `"${c.coordinator.replace(/"/g, '""')}"`,
+                            `"${p.project.name.replace(/"/g, '""')}"`,
+                            `"${p.project.client.replace(/"/g, '""')}"`,
+                            formatDateBR(e.date),
+                            wd,
+                            `"${(e.description || '').replace(/"/g, '""')}"`,
+                            formatMinutesToHHMM(e.durationMinutes),
+                            (e.durationMinutes / 60).toFixed(2).replace('.', ',')
+                        ].join(';'));
+                    });
+                    lines.push(`"${c.coordinator}";"SUBTOTAL PROJETO: ${p.project.name}";;;;;${formatMinutesToHHMM(p.totalMinutes)};${(p.totalMinutes / 60).toFixed(2).replace('.', ',')}`);
+                });
+                lines.push(`"TOTAL COORDENADOR: ${c.coordinator}";;;;;;${formatMinutesToHHMM(c.totalMinutes)};${(c.totalMinutes / 60).toFixed(2).replace('.', ',')}`);
+            });
+
+            lines.push(`"TOTAL GERAL";;;;;;${formatMinutesToHHMM(grandTotalMinutes)};${(grandTotalMinutes / 60).toFixed(2).replace('.', ',')}`);
+
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_coordenadores_${appState.selectedMonth}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Relatório CSV exportado!');
+        }
+
+        // ==================== REGRAS, FÉRIAS/AFASTAMENTOS & FERIADOS ====================
+        function saveRulesSettings(e) {
+            e.preventDefault();
+            appState.rules.stdDailyMinutes = parseHHMMToMinutes(document.getElementById('ruleStdDailyInput').value) || 510;
+            appState.rules.goalDailyHours = Number(document.getElementById('ruleGoalDailyInput').value) || 7.50;
+            appState.rules.extraGoalHours = Math.max(0, Number(document.getElementById('ruleExtraGoalHoursInput').value) || 0);
+            appState.rules.factor1 = Number(document.getElementById('ruleFactor1Input').value) || 1.0;
+            appState.rules.tier2Pct = Number(document.getElementById('ruleTier2PctInput').value) || 110;
+            appState.rules.factor2 = Number(document.getElementById('ruleFactor2Input').value) || 1.2;
+            appState.rules.tier3Pct = Number(document.getElementById('ruleTier3PctInput').value) || 130;
+            appState.rules.factor3 = Number(document.getElementById('ruleFactor3Input').value) || 2.0;
+
+            saveAllToStorage();
+            refreshAll();
+            showToast('Regras, Horas Meta Adicional e Gatilhos salvos!');
+        }
+
+        function onCommissionSettingChange() {
+            appState.commission.baseValue = Number(document.getElementById('commBaseInput').value) || 0;
+            appState.commission.mode = document.getElementById('commModeSelect').value;
+            saveAllToStorage();
+            renderDashboard();
+        }
+
+        // Férias e Afastamentos
+        function saveAbsenceForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editAbsenceId').value;
+            const type = normalizeAbsenceType(document.getElementById('absenceTypeInput').value);
+            const startDate = document.getElementById('absenceStartInput').value;
+            const endDate = document.getElementById('absenceEndInput').value;
+            const note = document.getElementById('absenceNoteInput').value.trim();
+
+            if (!startDate || !endDate || endDate < startDate) {
+                showToast('Verifique as datas inicial e final do período.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = appState.absences.findIndex(a => a.id === id);
+                if (idx !== -1) appState.absences[idx] = { id, type, startDate, endDate, note };
+                showToast('Período atualizado!');
+            } else {
+                appState.absences.push({
+                    id: `abs-${Date.now()}`,
+                    type,
+                    startDate,
+                    endDate,
+                    note
+                });
+                showToast(`${type} registrado com abatimento na meta!`);
+            }
+
+            resetAbsenceForm();
+            saveAllToStorage();
+            refreshAll();
+        }
+
+        function editAbsence(id) {
+            const abs = appState.absences.find(a => a.id === id);
+            if (!abs) return;
+            document.getElementById('editAbsenceId').value = abs.id;
+            document.getElementById('absenceTypeInput').value = normalizeAbsenceType(abs.type);
+            document.getElementById('absenceStartInput').value = abs.startDate;
+            document.getElementById('absenceEndInput').value = abs.endDate;
+            document.getElementById('absenceNoteInput').value = abs.note || '';
+            document.getElementById('saveAbsenceBtn').textContent = 'Atualizar';
+            document.getElementById('cancelEditAbsenceBtn').classList.remove('hidden');
+        }
+
+        function deleteAbsence(id) {
+            openConfirmModal('Excluir Registro', 'Deseja remover este lançamento de Férias/Afastamento e restaurar os dias úteis na meta?', () => {
+                appState.absences = appState.absences.filter(a => a.id !== id);
+                saveAllToStorage();
+                refreshAll();
+                showToast('Registro removido.', 'info');
+            });
+        }
+
+        function resetAbsenceForm() {
+            document.getElementById('editAbsenceId').value = '';
+            document.getElementById('absenceTypeInput').value = 'Férias';
+            document.getElementById('absenceStartInput').value = '';
+            document.getElementById('absenceEndInput').value = '';
+            document.getElementById('absenceNoteInput').value = '';
+            document.getElementById('saveAbsenceBtn').textContent = 'Lançar Período';
+            document.getElementById('cancelEditAbsenceBtn').classList.add('hidden');
+        }
+
+        function renderAbsencesTable() {
+            const tbody = document.getElementById('absencesTableBody');
+            const sorted = [...appState.absences].sort((a, b) => b.startDate.localeCompare(a.startDate));
+            if (sorted.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">Nenhum lançamento de Férias ou Afastamento cadastrado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map(abs => {
+                const cleanType = normalizeAbsenceType(abs.type);
+                const abated = countBusinessDaysInRange(abs.startDate, abs.endDate);
+                const badge = cleanType === 'Férias'
+                    ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+                    : 'bg-purple-100 text-purple-800 border-purple-200';
+                const periodText = abs.startDate === abs.endDate
+                    ? formatDateBR(abs.startDate)
+                    : `${formatDateBR(abs.startDate)} a ${formatDateBR(abs.endDate)}`;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badge}">${escapeHTML(cleanType)}</span></td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${periodText}</td>
+                        <td class="py-2.5 px-3 text-center font-mono-num font-bold text-rose-600">-${abated} dia(s)</td>
+                        <td class="py-2.5 px-3 text-slate-500">${escapeHTML(abs.note || '—')}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="editAbsence('${abs.id}')" class="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">Editar</button>
+                            <button type="button" onclick="deleteAbsence('${abs.id}')" class="px-2 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Feriados
+        function saveHolidayForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editHolidayId').value;
+            const date = document.getElementById('holidayDateInput').value;
+            const name = document.getElementById('holidayNameInput').value.trim();
+
+            if (!date || !name) return;
+
+            if (id) {
+                const idx = appState.holidays.findIndex(h => h.id === id);
+                if (idx !== -1) appState.holidays[idx] = { id, date, name };
+                showToast('Feriado atualizado!');
+            } else {
+                appState.holidays.push({ id: `hol-${Date.now()}`, date, name });
+                showToast('Feriado adicionado!');
+            }
+
+            resetHolidayForm();
+            saveAllToStorage();
+            refreshAll();
+        }
+
+        function editHoliday(id) {
+            const h = appState.holidays.find(item => item.id === id);
+            if (!h) return;
+            document.getElementById('editHolidayId').value = h.id;
+            document.getElementById('holidayDateInput').value = h.date;
+            document.getElementById('holidayNameInput').value = h.name;
+            document.getElementById('saveHolidayBtn').textContent = 'Atualizar';
+            document.getElementById('cancelEditHolidayBtn').classList.remove('hidden');
+        }
+
+        function deleteHoliday(id) {
+            openConfirmModal('Excluir Feriado', 'Deseja remover este feriado do calendário?', () => {
+                appState.holidays = appState.holidays.filter(h => h.id !== id);
+                saveAllToStorage();
+                refreshAll();
+                showToast('Feriado removido.', 'info');
+            });
+        }
+
+        function resetHolidayForm() {
+            document.getElementById('editHolidayId').value = '';
+            document.getElementById('holidayDateInput').value = '';
+            document.getElementById('holidayNameInput').value = '';
+            document.getElementById('saveHolidayBtn').textContent = 'Salvar Feriado';
+            document.getElementById('cancelEditHolidayBtn').classList.add('hidden');
+        }
+
+        function renderHolidaysTable() {
+            const year = appState.selectedMonth.split('-')[0];
+            const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            const filtered = appState.holidays
+                .filter(h => h.date.startsWith(year))
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            const tbody = document.getElementById('holidaysTableBody');
+            tbody.innerHTML = filtered.map(h => {
+                const [hy, hm, hd] = h.date.split('-').map(Number);
+                const dow = new Date(hy, hm - 1, hd).getDay();
+                const isWeekend = dow === 0 || dow === 6;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateBR(h.date)}</td>
+                        <td class="py-2 px-3 ${isWeekend ? 'text-slate-400' : 'text-rose-600 font-semibold'}">${weekdays[dow]}</td>
+                        <td class="py-2 px-3 text-slate-700">${escapeHTML(h.name)}</td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="editHoliday('${h.id}')" class="px-2 py-0.5 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded">Editar</button>
+                            <button type="button" onclick="deleteHoliday('${h.id}')" class="px-2 py-0.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== NAVEGAÇÃO, SELECTS E SINCRONIZAÇÃO ====================
+        function switchTab(tabName) {
+            appState.activeTab = tabName;
+            ['dashboard', 'planner', 'projects', 'report', 'rules'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-700/70';
+                }
+            });
+            if (tabName === 'dashboard') renderDashboard();
+        }
+
+        function toggleSimMenu() {
+            document.getElementById('simDropdown').classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('simMenuWrapper');
+            const dropdown = document.getElementById('simDropdown');
+            if (wrapper && dropdown && !wrapper.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        function onMonthChange(newVal) {
+            if (!newVal) return;
+            appState.selectedMonth = newVal;
+            batchState.selectedDates.clear();
+            document.getElementById('entryDateInput').value = `${newVal}-01`;
+            refreshAll();
+        }
+
+        function changeMonth(delta) {
+            const [y, m] = appState.selectedMonth.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            const nextYYYYMM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            document.getElementById('globalMonthPicker').value = nextYYYYMM;
+            onMonthChange(nextYYYYMM);
+        }
+
+        function syncSelectOptions() {
+            const activeProjects = appState.projects.filter(p => p.status === 'Ativo');
+            const projectOptionsHTML = activeProjects.map(p =>
+                `<option value="${p.id}">${escapeHTML(p.name)} (${escapeHTML(p.coordinator)})</option>`
+            ).join('') || '<option value="">Nenhum projeto ativo</option>';
+
+            document.getElementById('batchProjectSelect').innerHTML = projectOptionsHTML;
+            document.getElementById('entryProjectSelect').innerHTML = projectOptionsHTML;
+
+            const prevEntriesFilter = document.getElementById('entriesFilterProject').value;
+            document.getElementById('entriesFilterProject').innerHTML =
+                `<option value="all">Todos os Projetos</option>` +
+                appState.projects.map(p => `<option value="${p.id}">${escapeHTML(p.name)}</option>`).join('');
+            if (prevEntriesFilter) document.getElementById('entriesFilterProject').value = prevEntriesFilter;
+
+            const coordinators = Array.from(new Set(appState.projects.map(p => p.coordinator).filter(Boolean))).sort();
+            document.getElementById('coordinatorsDatalist').innerHTML = coordinators.map(c => `<option value="${escapeHTML(c)}">`).join('');
+
+            const coordOptionsHTML = `<option value="all">Todos os Coordenadores</option>` +
+                coordinators.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+
+            const prevProjCoord = document.getElementById('projectsFilterCoordinator').value;
+            document.getElementById('projectsFilterCoordinator').innerHTML = coordOptionsHTML;
+            if (prevProjCoord) document.getElementById('projectsFilterCoordinator').value = prevProjCoord;
+
+            const prevRepCoord = document.getElementById('reportCoordinatorFilter').value;
+            document.getElementById('reportCoordinatorFilter').innerHTML = coordOptionsHTML;
+            if (prevRepCoord) document.getElementById('reportCoordinatorFilter').value = prevRepCoord;
+        }
+
+        function syncInputsWithState() {
+            document.getElementById('commBaseInput').value = appState.commission.baseValue;
+            document.getElementById('commModeSelect').value = appState.commission.mode;
+            document.getElementById('ruleStdDailyInput').value = formatMinutesToHHMM(appState.rules.stdDailyMinutes);
+            document.getElementById('ruleGoalDailyInput').value = appState.rules.goalDailyHours;
+            document.getElementById('ruleExtraGoalHoursInput').value = Number(appState.rules.extraGoalHours || 0).toFixed(2);
+            document.getElementById('ruleFactor1Input').value = appState.rules.factor1;
+            document.getElementById('ruleTier2PctInput').value = appState.rules.tier2Pct;
+            document.getElementById('ruleFactor2Input').value = appState.rules.factor2;
+            document.getElementById('ruleTier3PctInput').value = appState.rules.tier3Pct;
+            document.getElementById('ruleFactor3Input').value = appState.rules.factor3;
+        }
+
+        function refreshAll() {
+            syncSelectOptions();
+            renderDashboard();
+            renderBatchCalendar();
+            renderEntriesTable();
+            renderProjectsGrid();
+            renderCoordinatorReport();
+            renderAbsencesTable();
+            renderHolidaysTable();
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            appState.selectedMonth = getCurrentYYYYMM();
+            document.getElementById('globalMonthPicker').value = appState.selectedMonth;
+            document.getElementById('entryDateInput').value = `${appState.selectedMonth}-01`;
+
+            const isFirstRun = loadFromStorage();
+            syncInputsWithState();
+            setBatchShift('full');
+
+            if (isFirstRun) {
+                loadSimulationScenario('cenario4', true);
+            } else {
+                refreshAll();
+            }
+
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
